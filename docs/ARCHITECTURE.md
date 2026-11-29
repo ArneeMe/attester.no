@@ -256,9 +256,8 @@ a route or a job fails
    ▼
 reportError(e, source, place)          apps/api/src/errors/report.ts
    ├─► one JSON line on stderr          lib/log.ts
-   ├─► ErrorSink.record(report)         ports.ts → adapters/hasuraErrorSink.ts
-   │      one row per distinct error in `platform_errors`
-   └─► ntfy ping to the owner, only for a new kind of error
+   └─► ErrorSink.record(report)         ports.ts → adapters/hasuraErrorSink.ts
+          one row per distinct error in `platform_errors`, read in /admin
 ```
 
 - **Logs** are one JSON object per line on stdout: `time`, `level`, `event`
@@ -363,12 +362,15 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   match).
 - All Hasura access goes through `hasuraAdmin()` (`apps/api/src/lib/hasura.ts`)
   with GraphQL **variables only** — never interpolate values into query text.
-- **Owner notifications say that something is waiting, never what.**
+- **Owner notifications say that something is waiting, never what.** ntfy
+  is used only for a new organisation request; errors are read in `/admin`,
+  never pushed.
   `notifyPlatformOwner()` (`apps/api/src/lib/notifyOwner.ts`) pushes via ntfy,
   where the topic name is the only secret and anyone who learns it reads every
   message. So the payload carries no organisation name, slug, contact details
   or message text — just a link to `/admin`. It never throws: a failed
-  notification must not fail the submission that triggered it.
+  notification must not fail the submission that triggered it. ntfy is used only for a new organisation request; errors are read in
+  `/admin`, never pushed.
 
 ### Client session lifetime
 

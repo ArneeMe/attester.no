@@ -121,19 +121,17 @@ describe("reportError", () => {
         expect(lines.some((l) => l.event === "error" && l.place === "/orgs")).toBe(true);
     });
 
-    it("pings the owner about a new kind of error without saying what it is", async () => {
+    it("sends no push notification: errors are read in /admin", async () => {
         process.env.NTFY_TOPIC = "topic";
-        const pushes: Array<{ body: unknown; headers: Record<string, string> }> = [];
-        vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-            pushes.push({ body: init.body, headers: init.headers as Record<string, string> });
+        const pushes: unknown[] = [];
+        vi.stubGlobal("fetch", async (url: string) => {
+            pushes.push(url);
             return new Response("");
         });
-        reportError(new Error('secret "Ola"'), "api", "/orgs");
+        reportError(new Error("boom"), "api", "/orgs");
         await settle();
         await settle();
-        expect(pushes).toHaveLength(1);
-        expect(JSON.stringify(pushes[0])).not.toContain("Ola");
-        expect(JSON.stringify(pushes[0])).not.toContain("/orgs");
+        expect(pushes).toHaveLength(0);
     });
 });
 

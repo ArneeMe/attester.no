@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { errorSink } from "../channels";
 import { log, scrub, scrubStack } from "../lib/log";
-import { notifyPlatformOwner } from "../lib/notifyOwner";
 import { requestContext } from "../lib/requestContext";
 import type { ErrorReport } from "../ports";
 
@@ -9,12 +8,10 @@ import type { ErrorReport } from "../ports";
 // request. Otherwise a failing database would be asked to store every
 // failure of itself.
 const FLUSH_MS = 60_000;
-const NOTIFY_MS = 10 * 60_000;
 const MAX_TRACKED = 1000;
 
 type Pending = { report: ErrorReport; lastFlush: number };
 const pending = new Map<string, Pending>();
-let lastNotified = 0;
 
 // Function names and positions only. The first line of a stack repeats the
 // message, so it is dropped.
@@ -34,17 +31,7 @@ async function flush(entry: Pending, now: number): Promise<void> {
     entry.lastFlush = now;
     const sink = errorSink();
     if (!sink) return;
-    const isNew = await sink.record(report);
-    if (isNew && now - lastNotified > NOTIFY_MS) {
-        lastNotified = now;
-        // Says that something broke, never what.
-        await notifyPlatformOwner("Ny feil på attester.no", "En ny type feil er registrert.", adminLink());
-    }
-}
-
-function adminLink(): string | undefined {
-    const origin = process.env.PUBLIC_APP_URL;
-    return origin ? `${origin.replace(/\/+$/, "")}/admin` : undefined;
+    await sink.record(report);
 }
 
 /**
@@ -138,7 +125,6 @@ export async function flushErrors(): Promise<void> {
 
 export function resetErrorsForTests(): void {
     pending.clear();
-    lastNotified = 0;
     outsideWindow = 0;
     outsideCount = 0;
 }
