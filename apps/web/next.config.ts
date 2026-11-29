@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 // Inline scripts and styles stay allowed: Next writes its page data as inline
@@ -34,8 +35,13 @@ const securityHeaders = [
     },
 ];
 
+// NEXT_OUTPUT=standalone builds the self-contained Node server for the
+// container (apps/web/Dockerfile). The Cloudflare build leaves it unset.
+const standalone = process.env.NEXT_OUTPUT === 'standalone';
+
 const nextConfig: NextConfig = {
     experimental: {},
+    ...(standalone ? { output: 'standalone', outputFileTracingRoot: path.join(__dirname, '../..') } : {}),
     transpilePackages: ["@attester/shared"],
     webpack(config, { isServer, webpack }) {
         // pdfme 6's PDF engine imports node: modules behind Node-only branches.

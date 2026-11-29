@@ -263,11 +263,14 @@ What depends on Cloudflare today:
   on Cloudflare.
 - **The old Pages project**, paused.
 
-The likely path, in small steps:
-1. Run `apps/web` as a plain Node server (`next start`, or `output:
-   "standalone"` in a container) beside the API in `ops/`, with Caddy serving
-   both `attester.no` and `api.attester.no`. The UpCloud server has 1 GB; two
-   Node processes may need 2 GB.
+The path, in small steps (decided 2026-11-29; no Kubernetes, one host
+with Docker Compose is enough at this size):
+1. Run `apps/web` as a plain Node server beside the API in `ops/`, with
+   Caddy serving both `attester.no` and `api.attester.no`. Started: CI builds
+   `apps/web/Dockerfile` (`NEXT_OUTPUT=standalone`), checks it locked down
+   (job `web-image`) and publishes `ghcr.io/arneeme/attester-web` on `main`.
+   Not yet run on the server. The UpCloud server has 1 GB; two Node
+   processes need 2 GB, so upgrade before the switch.
 2. Point `attester.no` at that server, keep the Worker as a fallback for a
    while, then remove the adapter, `wrangler.toml` and the `cf:build` script.
 3. Move DNS from Cloudflare back to the registrar, or to a Nordic DNS host.
