@@ -17,10 +17,12 @@ test('the owner sees the platform numbers on the status page', async ({ page }) 
         queues: { notices: 0, deliveries: {} },
         users: { total: 12, active7: 4, active30: 9, sessions: 5 },
         process: { startedAt: '2026-11-28T08:00:00Z', memoryMb: 180 },
+        traffic: [{ route: '/org/:slug/submissions', requests: 120, clientErrors: 3, serverErrors: 0, avgMs: 45 }],
     } }));
     await page.goto('/admin/status');
     await expect(page.getByText('Attester utstedt')).toBeVisible({ timeout: 60000 });
     await expect(page.getByText('41', { exact: true })).toBeVisible();
     await expect(page.getByText('Innlogget siste 7 dager')).toBeVisible();
     await expect(page.getByRole('cell', { name: /echo/ })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '/org/:slug/submissions' })).toBeVisible();
 });

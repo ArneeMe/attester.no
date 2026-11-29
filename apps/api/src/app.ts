@@ -2,6 +2,7 @@ import { Router } from "./http";
 import { reportError } from "./errors/report";
 import { log } from "./lib/log";
 import { requestContext, withRequestContext } from "./lib/requestContext";
+import { countRequest } from "./stats/traffic";
 import * as adminError from "./routes/adminError";
 import * as adminErrors from "./routes/adminErrors";
 import * as adminOrgRequest from "./routes/adminOrgRequest";
@@ -81,7 +82,9 @@ export function handleApi(req: Request): Promise<Response> {
             response = Response.json({ code: "server_error", requestId: ctx.id }, { status: 500 });
         }
         response.headers.set("x-request-id", ctx.id);
-        log("info", "request", { status: response.status, ms: Date.now() - started });
+        const ms = Date.now() - started;
+        log("info", "request", { status: response.status, ms });
+        countRequest(ctx.route, response.status, ms);
         return response;
     });
 }

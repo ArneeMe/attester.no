@@ -237,6 +237,15 @@ CREATE TABLE IF NOT EXISTS platform_errors (
 );
 CREATE INDEX IF NOT EXISTS platform_errors_last_seen_idx ON platform_errors(last_seen);
 
+CREATE TABLE IF NOT EXISTS request_stats (
+    day date NOT NULL,
+    route text NOT NULL,
+    status_class smallint NOT NULL,
+    count int NOT NULL DEFAULT 0,
+    total_ms bigint NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, route, status_class)
+);
+
 -- Hasura console steps (fresh install):
 --   1. Data → "Untracked tables/views" → track every table above.
 --   2. Relationships: object relationships on each organization_id /
