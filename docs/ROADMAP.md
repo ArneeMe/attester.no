@@ -15,13 +15,10 @@ The rebuild is live. `develop` was merged to `main` on 2026-11-28 (#111) and
 | Database and login | Nhost (Postgres, Hasura, Auth), as before |
 
 Tried against the real services on 2026-11-28: sign in, `/admin`, submit,
-issue, verify a new certificate and an old echo one, password reset.
+issue, verify a new certificate and an old echo one, password reset. The
+notice email over Proton's SMTP on 2026-11-29.
 
 Not yet met in production:
-- **Email.** Sent over SMTP from the owner's Proton account, which already
-  holds `attester.no`. Needs an SMTP token and the `SMTP_*` variables on the
-  server (DEVELOPMENT.md). Until then no notice or invite email is sent; the
-  invite dialog shows the link to copy.
 - **Digipost.** Needs the sender agreement, the key and `DELIVERY_KEY`. The
   adapter has only met a fake that checks signatures.
 - **The retention sweep on real data.** Confirm once that an issued
@@ -234,7 +231,7 @@ Asked 2026-11-13, not answered yet.
 
 ### Next steps, in the order they pay off
 
-1. **Finish going live.** Email over Proton, then Digipost, then the sweep check
+1. **Finish going live.** Digipost, then the sweep check
    (top of this file).
 2. **Finish error tracking.** Built: the API's own errors, the browser's and
    the web app's. Left:

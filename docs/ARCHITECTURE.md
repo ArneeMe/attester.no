@@ -98,8 +98,9 @@ to Digipost, deleted. Once the request has waited three days it offers
 status link".
 
 The same request queues a notice for the organisation and tries to send it:
-one email to the org's admins saying a request is waiting, with a link to the
-dashboard and nothing about the volunteer. See "Channels and the outbox".
+one email to the org's admins saying a request is waiting and asking them to
+sign in. It carries no link, by the owner's choice, and nothing about the
+volunteer. See "Channels and the outbox".
 Without an email provider configured nothing is queued. The admin still sees
 how many submissions wait: `GET /me/organizations` carries a `pending` count
 per organisation, shown in the menu and the organisation picker.

@@ -69,12 +69,13 @@ afterEach(() => {
 const NOW = new Date("2026-11-13T10:00:00Z");
 
 describe("submission notices", () => {
-    it("emails every admin once, with a link and nothing about the volunteer", async () => {
+    it("emails every admin once, with no link and nothing about the volunteer", async () => {
         await queueSubmissionNotice(ORG);
         expect(await dispatchNotices(NOW)).toBe(1);
         expect(sentMail).toHaveLength(1);
         expect(sentMail[0].to).toEqual(["a@echo.no", "b@echo.no"]);
-        expect(sentMail[0].text).toContain("https://attester.no/login/adminpage/echo");
+        expect(sentMail[0].text).toContain("Logg inn for å behandle dem.");
+        expect(sentMail[0].text).not.toMatch(/https?:/);
         expect(rows.every((r) => r.sent_at !== null)).toBe(true);
     });
 
@@ -136,8 +137,8 @@ describe("scheduled work", () => {
         expect(calls.some((c) => c.query.includes("QueuedDeliveries"))).toBe(true);
     });
 
-    it("sends nothing when the app address is not configured, and does not throw", async () => {
-        delete process.env.PUBLIC_APP_URL;
+    it("does not throw when sending fails", async () => {
+        failSend = true;
         await queueSubmissionNotice(ORG);
         expect(await dispatchNotices(NOW)).toBe(0);
         expect(sentMail).toHaveLength(0);

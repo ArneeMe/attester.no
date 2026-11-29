@@ -1,7 +1,6 @@
 import { hasuraAdmin } from "../lib/hasura";
 import { getUsersByIds } from "../lib/authUsers";
 import { noticeChannel } from "../channels";
-import { appOrigin } from "../http";
 import { reportError } from "../errors/report";
 
 // One email per organisation per window, however many submissions arrive.
@@ -90,7 +89,6 @@ export async function dispatchNotices(now: Date = new Date()): Promise<number> {
     if (!channel) return 0;
     let sent = 0;
     try {
-        const origin = appOrigin();
         const data = await hasuraAdmin<{ notices: Pending[] }>(
             `query UnsentNotices($maxAttempts: Int!, $limit: Int!) {
                 notices(
@@ -113,7 +111,7 @@ export async function dispatchNotices(now: Date = new Date()): Promise<number> {
                         subject: `Forespørsler om attest venter hos ${org.name}`,
                         text:
                             `Det ligger forespørsler om attest og venter hos ${org.name} på attester.no.\n\n`
-                            + `Logg inn for å behandle dem:\n${origin}/login/adminpage/${encodeURIComponent(org.slug)}\n`,
+                            + "Logg inn for å behandle dem.\n",
                     });
                     sent++;
                 }
