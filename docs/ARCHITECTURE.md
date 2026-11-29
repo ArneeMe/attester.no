@@ -73,6 +73,8 @@ browser or app ──► attester.no/api/v1/<path>      apps/web/src/app/api/v1/
   queued.
 - `platform_errors` — the platform's own failures, one row per distinct
   error. No caller, no payload; see "Logs and errors".
+- `request_stats` — API requests counted per day, route pattern and status
+  class, with total time. No caller, no path; see "Logs and errors".
 - `org_requests` — organisations asking to be set up, pending until a platform
   admin approves or rejects. `org_number` (organisasjonsnummer) is optional:
   many student societies and local chapters are not registered. Contact
@@ -240,9 +242,11 @@ against `dev/fake-digipost.mjs`, which verifies each signature with the
 public key as Digipost does.
 
 **The scheduler** (`jobs/scheduled.ts`) runs inside the API process every ten
-minutes: retention sweep, the outbox, then queued deliveries. Everything it
-does also runs lazily elsewhere, so a missed round delays work and loses
-nothing. With more than one API instance each runs its own; the jobs tolerate
+minutes: retention sweep, the outbox, queued deliveries, then errors and
+request counts are written and pruned. Everything else it does also runs
+lazily elsewhere, so a missed round delays work and loses nothing. Request
+counts are held in memory until a round writes them, so a restart loses at
+most ten minutes of them. With more than one API instance each runs its own; the jobs tolerate
 that, at worst a notice email is sent twice.
 
 ## Logs and errors
@@ -281,9 +285,15 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
 - **The platform's numbers** are on the same page (`GET /admin/stats`, platform
   admin only): organisations, memberships, templates, certificates per week
   and per organisation, the pending queue, sign-ins and valid sessions from
-  Nhost Auth, the outbox and Digipost queues, and the API process. All of it
-  is counted from tables that already exist; nothing new is recorded to
-  produce it, and no row names a person (`apps/api/src/stats/`).
+  Nhost Auth, the outbox and Digipost queues, and the API process. Most of it
+  is counted from tables that already exist, and no row names a person
+  (`apps/api/src/stats/`).
+- **API use** is the one thing recorded for the numbers alone. Every request
+  through `handleApi` adds to a count in memory, keyed by UTC day, route
+  pattern and status class (2, 3, 4, 5); the scheduler writes the counts to
+  `request_stats` and deletes days older than `TRAFFIC_RETENTION_DAYS` (400,
+  `stats/traffic.ts`). The status page shows the last 30 days per route.
+  `/healthz` and the web app's own pages are not counted.
 - **`ErrorSink` is a port.** The Hasura adapter is the only one. A
   self-hosted GlitchTip (open source, speaks the Sentry protocol) would be a
   second adapter, not a rewrite. `ERROR_STORE=off` keeps errors in the log

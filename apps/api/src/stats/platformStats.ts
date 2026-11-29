@@ -12,11 +12,27 @@ export type PlatformStats = {
     queues: { notices: number; deliveries: Record<string, number> };
     users: { total: number; active7: number; active30: number; sessions: number } | null;
     process: { startedAt: string; memoryMb: number };
+    traffic: Array<{ route: string; requests: number; clientErrors: number; serverErrors: number; avgMs: number }>;
 };
 
 export function weekStart(d: Date): string {
     const day = (d.getUTCDay() + 6) % 7;
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10);
+}
+
+export function summarizeTraffic(rows: Array<{ route: string; status_class: number; count: number; total_ms: number }>): PlatformStats["traffic"] {
+    const routes = new Map<string, { requests: number; clientErrors: number; serverErrors: number; ms: number }>();
+    for (const r of rows) {
+        const t = routes.get(r.route) ?? { requests: 0, clientErrors: 0, serverErrors: 0, ms: 0 };
+        t.requests += r.count;
+        t.ms += Number(r.total_ms);
+        if (r.status_class === 4) t.clientErrors += r.count;
+        if (r.status_class === 5) t.serverErrors += r.count;
+        routes.set(r.route, t);
+    }
+    return [...routes]
+        .map(([route, { ms, ...t }]) => ({ route, ...t, avgMs: t.requests ? Math.round(ms / t.requests) : 0 }))
+        .sort((a, b) => b.requests - a.requests);
 }
 
 export function summarize(
@@ -85,6 +101,7 @@ async function userStats(now: Date): Promise<PlatformStats["users"]> {
 
 export async function platformStats(now: Date = new Date()): Promise<PlatformStats> {
     const since = new Date(now.getTime() - WEEKS * 7 * DAY).toISOString();
+    const trafficSince = new Date(now.getTime() - 30 * DAY).toISOString().slice(0, 10);
     const [d, users] = await Promise.all([
         hasuraAdmin<{
             organizations: Array<{ id: string; slug: string; name: string }>;
@@ -95,8 +112,9 @@ export async function platformStats(now: Date = new Date()): Promise<PlatformSta
             pending: Row[];
             notices: { aggregate: { count: number } };
             deliveries: Array<{ status: string }>;
+            traffic: Array<{ route: string; status_class: number; count: number; total_ms: number }>;
         }>(
-            `query PlatformStats($since: timestamptz!) {
+            `query PlatformStats($since: timestamptz!, $trafficSince: date!) {
                 organizations(order_by: { name: asc }) { id slug name }
                 members: user_organizations_aggregate { aggregate { count } }
                 templates: templates_aggregate { aggregate { count } }
@@ -105,8 +123,9 @@ export async function platformStats(now: Date = new Date()): Promise<PlatformSta
                 pending: submissions(where: { issued_at: { _is_null: true } }) { organization_id }
                 notices: notices_aggregate { aggregate { count } }
                 deliveries { status }
+                traffic: request_stats(where: { day: { _gte: $trafficSince } }) { route status_class count total_ms }
             }`,
-            { since },
+            { since, trafficSince },
         ),
         userStats(now),
     ]);
@@ -124,5 +143,6 @@ export async function platformStats(now: Date = new Date()): Promise<PlatformSta
         queues: { notices: d.notices.aggregate.count, deliveries },
         users,
         process: { startedAt, memoryMb: Math.round(process.memoryUsage().rss / 1e6) },
+        traffic: summarizeTraffic(d.traffic),
     };
 }

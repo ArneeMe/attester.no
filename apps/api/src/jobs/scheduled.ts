@@ -3,6 +3,7 @@ import { dispatchNotices } from "../notices/submissionWaiting";
 import { processDeliveries } from "../delivery/deliveries";
 import { flushErrors, reportError } from "../errors/report";
 import { pruneErrors } from "../errors/store";
+import { flushTraffic, pruneTraffic } from "../stats/traffic";
 
 const INTERVAL_MS = 10 * 60 * 1000;
 
@@ -18,6 +19,8 @@ export async function runScheduledWork(): Promise<{ notices: number; deliveries:
     const deliveries = await processDeliveries();
     await flushErrors();
     await pruneErrors();
+    await flushTraffic();
+    await pruneTraffic();
     return { notices, deliveries };
 }
 

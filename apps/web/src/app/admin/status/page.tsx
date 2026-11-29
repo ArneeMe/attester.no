@@ -18,6 +18,7 @@ type Stats = {
     queues: { notices: number; deliveries: Record<string, number> };
     users: { total: number; active7: number; active30: number; sessions: number } | null;
     process: { startedAt: string; memoryMb: number };
+    traffic: Array<{ route: string; requests: number; clientErrors: number; serverErrors: number; avgMs: number }>;
 };
 
 function Tile({ label, value }: { label: string; value: React.ReactNode }) {
@@ -134,6 +135,36 @@ const StatusPage: React.FC = () => {
                                 ))}
                             </TableBody>
                         </Table>
+                    </Box>
+
+                    <Box>
+                        <Typography variant="h6" gutterBottom>{s.trafficTitle}</Typography>
+                        {stats.traffic.length ? (
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell>{s.route}</TableCell>
+                                        <TableCell align="right">{s.requests}</TableCell>
+                                        <TableCell align="right">{s.clientErrors}</TableCell>
+                                        <TableCell align="right">{s.serverErrors}</TableCell>
+                                        <TableCell align="right">{s.avgMs}</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {stats.traffic.map((t) => (
+                                        <TableRow key={t.route}>
+                                            <TableCell sx={{ fontFamily: 'monospace' }}>{t.route}</TableCell>
+                                            <TableCell align="right">{t.requests}</TableCell>
+                                            <TableCell align="right">{t.clientErrors}</TableCell>
+                                            <TableCell align="right">{t.serverErrors}</TableCell>
+                                            <TableCell align="right">{t.avgMs}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        ) : (
+                            <Typography color="text.secondary">{s.trafficEmpty}</Typography>
+                        )}
                     </Box>
 
                     <Box>

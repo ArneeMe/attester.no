@@ -95,6 +95,8 @@ What IS acceptable:
   Digipost at time T" (`deliveries`). See "Digipost delivery" below.
 - An error row saying "this code path failed N times" (`platform_errors`).
   See "Logs and errors" below.
+- A count row saying "route pattern X answered N times with status class Y
+  on day D" (`request_stats`). Never a path, a caller or anything per person.
 
 ### The volunteer's status link
 

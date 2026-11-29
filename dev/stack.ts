@@ -71,7 +71,7 @@ export const gql = async (query: string, variables?: object) => (await hasura("/
 const TABLES = [
     "organizations", "user_organizations", "templates", "org_assets", "submissions", "certificates",
     "legacy_certificates", "invites", "org_requests", "notices", "org_settings", "submission_recipients",
-    "deliveries", "platform_errors",
+    "deliveries", "platform_errors", "request_stats",
 ];
 
 async function waitFor(url: string, what: string): Promise<void> {
