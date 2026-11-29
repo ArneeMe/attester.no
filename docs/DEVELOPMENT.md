@@ -227,6 +227,14 @@ it went"), and the same works for a risky change.
         `docker compose up -d`; remove it again to follow `main`.
         `docker compose up -d --build` still builds on the server if GHCR
         is down.
+     6. Harden the host (done on the production server 2026-11-29):
+        `ufw` allowing only 22, 80 and 443; SSH by key only
+        (`PasswordAuthentication no`, and `PermitRootLogin prohibit-password`
+        in `/etc/ssh/sshd_config.d/10-herding.conf`); `apt-get install
+        fail2ban` (its SSH jail is on by default); unattended upgrades with
+        `Unattended-Upgrade::Automatic-Reboot "true"` and a reboot time of
+        04:30 in `/etc/apt/apt.conf.d/52-omstart`. Port 22 stays open to all,
+        since the owner has no fixed IP. Docker publishes only 80 and 443.
      Both containers run locked down: no Linux capabilities (Caddy keeps
      only the right to listen on 80 and 443), no way to gain privileges, a
      memory and process limit, and the API's file system is read-only
