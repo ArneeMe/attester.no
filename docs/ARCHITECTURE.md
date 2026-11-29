@@ -30,7 +30,7 @@ browser or app ──► attester.no/api/v1/<path>      apps/web/src/app/api/v1/
 - The route table is `apps/api/src/app.ts`. One file per route in
   `apps/api/src/routes/`, exporting `GET`/`POST`/... like a Next route.
 - `server.ts` is the only file that knows it is a Node server. It serves
-  `/v1/*`, answers `/healthz`, caps request bodies at `MAX_BODY_BYTES` and
+  `/v1/*`, answers `/healthz`, caps request bodies (`nodeHost.ts`) and
   starts the scheduler.
 - The forwarder in the web app keeps browser calls same-origin, so the API
   needs no CORS. A mobile app can call the container directly.
@@ -347,8 +347,10 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   could redeem it from an account of their own. A new organisation's first
   member is invited the same way, never attached directly. Set `email_verified` for platform
   admins once in SQL; email verification in Nhost stays off.
-- **Bounded everywhere a stranger can write.** Anonymous bodies are capped at
-  128 KB before a route sees them, an organisation's unissued queue at 2,000
+- **Bounded everywhere a stranger can write.** Bodies are capped at 128 KB
+  before a route sees them, except template and asset uploads from a caller
+  with an `Authorization` header (12 MB). The limit goes by route, because a
+  made-up header costs nothing; an organisation's unissued queue at 2,000
   rows and pending organisation requests at 100. Lists are bounded too: the
   submissions list is paged (500 at most), and the templates list carries no
   PDF or layout; `templates/:id/full` serves those one template at a time. Hasura calls time out after
