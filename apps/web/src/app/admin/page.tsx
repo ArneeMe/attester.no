@@ -12,7 +12,6 @@ import { useAuth } from '@/util/auth';
 import { useToast } from '@/components/ToastProvider';
 import { useAdminLang } from '@/util/useAdminLang';
 import OrgRequests from './OrgRequests';
-import PlatformErrors from './PlatformErrors';
 import Shell from '@/components/landing/SignedInShell';
 import { headerLink } from '@/components/landing/SiteHeader';
 
@@ -133,14 +132,17 @@ const PlatformAdminPage: React.FC = () => {
     return (
         <Shell
             right={
-                <Box
-                    component="button"
-                    type="button"
-                    onClick={() => setLang(lang === 'no' ? 'en' : 'no')}
-                    aria-label="Bytt språk / switch language"
-                    sx={headerLink}
-                >
-                    {lang === 'no' ? 'EN' : 'NO'}
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                    <Box component={Link} href="/admin/status" sx={headerLink}>{a.status.link}</Box>
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={() => setLang(lang === 'no' ? 'en' : 'no')}
+                        aria-label="Bytt språk / switch language"
+                        sx={headerLink}
+                    >
+                        {lang === 'no' ? 'EN' : 'NO'}
+                    </Box>
                 </Box>
             }
         >
@@ -148,7 +150,6 @@ const PlatformAdminPage: React.FC = () => {
 
             <OrgRequests strings={strings} lang={lang} onApproved={load} />
 
-            <PlatformErrors strings={strings} lang={lang} />
 
             <Paper sx={{ p: 3, mb: 3 }}>
                 <Typography variant="h6" gutterBottom>{a.createTitle}</Typography>

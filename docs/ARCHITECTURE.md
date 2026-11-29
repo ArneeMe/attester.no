@@ -257,7 +257,7 @@ a route or a job fails
 reportError(e, source, place)          apps/api/src/errors/report.ts
    ├─► one JSON line on stderr          lib/log.ts
    └─► ErrorSink.record(report)         ports.ts → adapters/hasuraErrorSink.ts
-          one row per distinct error in `platform_errors`, read in /admin
+          one row per distinct error in `platform_errors`, read on /admin/status
 ```
 
 - **Logs** are one JSON object per line on stdout: `time`, `level`, `event`
@@ -275,9 +275,15 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   error is written at most once a minute with the count held back, at most
   500 distinct errors are kept, and rows unseen for 30 days are pruned by the
   scheduler. Storing is fire-and-forget and never throws.
-- **Reading them:** `/admin` lists unresolved errors (`GET /admin/errors`).
-  "Mark as resolved" hides a row; if it happens again it comes back and the
-  owner is pinged again.
+- **Reading them:** `/admin/status` lists unresolved errors
+  (`GET /admin/errors`). "Mark as resolved" hides a row; if it happens again
+  it comes back.
+- **The platform's numbers** are on the same page (`GET /admin/stats`, platform
+  admin only): organisations, memberships, templates, certificates per week
+  and per organisation, the pending queue, sign-ins and valid sessions from
+  Nhost Auth, the outbox and Digipost queues, and the API process. All of it
+  is counted from tables that already exist; nothing new is recorded to
+  produce it, and no row names a person (`apps/api/src/stats/`).
 - **`ErrorSink` is a port.** The Hasura adapter is the only one. A
   self-hosted GlitchTip (open source, speaks the Sentry protocol) would be a
   second adapter, not a rewrite. `ERROR_STORE=off` keeps errors in the log
@@ -363,14 +369,13 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
 - All Hasura access goes through `hasuraAdmin()` (`apps/api/src/lib/hasura.ts`)
   with GraphQL **variables only** — never interpolate values into query text.
 - **Owner notifications say that something is waiting, never what.** ntfy
-  is used only for a new organisation request; errors are read in `/admin`,
-  never pushed.
+  is used only for a new organisation request; errors are read on
+  `/admin/status`, never pushed.
   `notifyPlatformOwner()` (`apps/api/src/lib/notifyOwner.ts`) pushes via ntfy,
   where the topic name is the only secret and anyone who learns it reads every
   message. So the payload carries no organisation name, slug, contact details
   or message text — just a link to `/admin`. It never throws: a failed
-  notification must not fail the submission that triggered it. ntfy is used only for a new organisation request; errors are read in
-  `/admin`, never pushed.
+  notification must not fail the submission that triggered it.
 
 ### Client session lifetime
 
