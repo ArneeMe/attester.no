@@ -98,6 +98,11 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
+    # Locked down as in ops/api, so the smoke test proves the API works so.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       auth: { condition: service_healthy }
       digipost: { condition: service_healthy }
