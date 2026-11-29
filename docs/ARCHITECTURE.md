@@ -353,6 +353,12 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   submissions list is paged (500 at most), and the templates list carries no
   PDF or layout; `templates/:id/full` serves those one template at a time. Hasura calls time out after
   ten seconds.
+- **Browser headers** (`apps/web/next.config.ts`): a Content-Security-Policy
+  lets scripts, frames and connections come only from the site itself and
+  Nhost. Inline scripts and styles stay allowed, because Next and MUI need
+  them, so the policy stops foreign code, not inline injection. The verify
+  pages send `Referrer-Policy: no-referrer`, since their query is the
+  certificate.
 - Every org-scoped route calls `requireOrgMemberBySlug` (`apps/api/src/lib/apiAuth.ts`):
   verify JWT → resolve slug → check `user_organizations`. Object ownership is
   double-checked (`apps/api/src/lib/ownership.ts`) when ids come from the client.
