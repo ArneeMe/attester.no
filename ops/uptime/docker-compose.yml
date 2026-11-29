@@ -7,7 +7,10 @@ services:
     environment:
       WEB_URL: ${WEB_URL:-https://attester.no}
       API_ORIGIN: ${API_ORIGIN:?set API_ORIGIN to the API's address, without /v1}
-      NTFY_SERVER: ${NTFY_SERVER:-https://ntfy.sh}
-      NTFY_TOPIC: ${NTFY_TOPIC:?set NTFY_TOPIC}
+      SMTP_HOST: ${SMTP_HOST:-smtp.protonmail.ch}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?set SMTP_USER, the sending address}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD, an SMTP token}
+      ALERT_EMAIL: ${ALERT_EMAIL:?set ALERT_EMAIL, who gets the alerts}
     volumes:
       - ./config.yaml:/config/config.yaml:ro

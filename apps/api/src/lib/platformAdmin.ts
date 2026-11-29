@@ -8,7 +8,7 @@ import { getUsersByIds } from "./authUsers";
 // database role, so it stays code-only and can't be self-granted through
 // any app surface. Unset = the /admin surface is disabled entirely.
 
-function allowlist(): Set<string> {
+export function platformAdminEmails(): Set<string> {
     return new Set(
         (process.env.PLATFORM_ADMIN_EMAILS ?? "")
             .split(",")
@@ -28,7 +28,7 @@ export async function requirePlatformAdmin(
     const session = await requireSession(req);
     if (session instanceof Response) return session;
 
-    const admins = allowlist();
+    const admins = platformAdminEmails();
     if (admins.size === 0) {
         return json({ error: "Platform admin is not configured" }, { status: 403 });
     }

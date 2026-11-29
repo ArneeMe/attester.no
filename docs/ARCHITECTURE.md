@@ -321,7 +321,7 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
 - **The API being down** is caught from outside. It cannot report its own
   death, and the web app's reports go to the API, so Gatus (`ops/uptime/`)
   polls the front page, `/healthz` and the web-to-API route and alerts by
-  ntfy. It needs a host of its own, see ROADMAP. Whether `instrumentation.ts` runs on Cloudflare Workers
+  email. It needs a host of its own, see ROADMAP. Whether `instrumentation.ts` runs on Cloudflare Workers
   has not been seen in production; it builds there.
 
 ## Security model
@@ -387,14 +387,13 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   match).
 - All Hasura access goes through `hasuraAdmin()` (`apps/api/src/lib/hasura.ts`)
   with GraphQL **variables only** — never interpolate values into query text.
-- **Owner notifications say that something is waiting, never what.** ntfy
-  is used only for a new organisation request; errors are read on
-  `/admin/drift`, never pushed.
-  `notifyPlatformOwner()` (`apps/api/src/lib/notifyOwner.ts`) pushes via ntfy,
-  where the topic name is the only secret and anyone who learns it reads every
-  message. So the payload carries no organisation name, slug, contact details
-  or message text — just a link to `/admin`. It never throws: a failed
-  notification must not fail the submission that triggered it.
+- **Owner notifications say that something is waiting, never what.** Only a
+  new organisation request emails the platform admins
+  (`notifyPlatformOwner()`, `apps/api/src/lib/notifyOwner.ts`); errors are
+  read on `/admin/drift`, never sent. The email carries no organisation name,
+  slug, contact details, message text or link, goes out at most once an
+  hour, and never throws: a failed notification must not fail the request
+  that triggered it.
 
 ### Client session lifetime
 

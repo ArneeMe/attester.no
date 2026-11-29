@@ -1,4 +1,4 @@
-import { json, appOrigin } from "../http";
+import { json } from "../http";
 import { hasuraAdmin } from "../lib/hasura";
 import { slugIsTaken } from "../lib/createOrg";
 import { validateOrgRequest } from "@attester/shared/orgRequest";
@@ -78,10 +78,9 @@ export async function POST(req: Request) {
             { slug, organizationName, orgNumber, contactEmail, contactName, message },
         );
 
-        await notifyPlatformOwner(
-            "Ny organisasjonsforespørsel",
-            "En organisasjon venter på godkjenning på attester.no.",
-            `${appOrigin()}/admin`,
+        void notifyPlatformOwner(
+            "Ny forespørsel om organisasjon på attester.no",
+            "En organisasjon venter på godkjenning på attester.no.\n\nLogg inn for å behandle den.\n",
         );
         return json({ received: true });
     } catch (e) {

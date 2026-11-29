@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleApi } from "../app";
-import { useErrorSinkForTests } from "../channels";
+import { useErrorSinkForTests, useNoticeChannelForTests } from "../channels";
 import { scrub, scrubStack } from "../lib/log";
 import type { ErrorReport } from "../ports";
 import { flushErrors, reportError, reportFromOutside, resetErrorsForTests } from "./report";
@@ -14,7 +14,6 @@ beforeEach(() => {
     lines = [];
     seen = new Set();
     resetErrorsForTests();
-    delete process.env.NTFY_TOPIC;
     useErrorSinkForTests({
         async record(report) {
             stored.push(report);
@@ -133,17 +132,16 @@ describe("reportError", () => {
         expect(lines.some((l) => l.event === "error" && l.place === "/orgs")).toBe(true);
     });
 
-    it("sends no push notification: errors are read in /admin", async () => {
-        process.env.NTFY_TOPIC = "topic";
-        const pushes: unknown[] = [];
-        vi.stubGlobal("fetch", async (url: string) => {
-            pushes.push(url);
-            return new Response("");
-        });
+    it("sends no email: errors are read on /admin/drift", async () => {
+        process.env.PLATFORM_ADMIN_EMAILS = "eier@attester.no";
+        const mails: unknown[] = [];
+        useNoticeChannelForTests({ async send(n) { mails.push(n); } });
         reportError(new Error("boom"), "api", "/orgs");
         await settle();
         await settle();
-        expect(pushes).toHaveLength(0);
+        expect(mails).toHaveLength(0);
+        useNoticeChannelForTests(undefined);
+        delete process.env.PLATFORM_ADMIN_EMAILS;
     });
 });
 
