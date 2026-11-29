@@ -163,6 +163,10 @@ describe("Digipost switch", () => {
 });
 
 describe("platform admin", () => {
+    it("alone sees the platform's numbers", async () => {
+        expect((await call("GET", "/admin/stats")).status).toBe(403);
+    });
+
     it("is refused to an allowlisted address that was never verified", async () => {
         answers.GetUsersByIds = { users: [{ id: USER, email: "owner@attester.no", displayName: null, emailVerified: false }] };
         expect((await call("GET", "/admin/orgs")).status).toBe(403);
