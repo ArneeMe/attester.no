@@ -8,7 +8,8 @@ import * as adminErrors from "./routes/adminErrors";
 import * as adminOrgRequest from "./routes/adminOrgRequest";
 import * as adminOrgRequests from "./routes/adminOrgRequests";
 import * as adminOrgs from "./routes/adminOrgs";
-import * as adminStats from "./routes/adminStats";
+import * as adminMetrics from "./routes/adminMetrics";
+import * as adminOps from "./routes/adminOps";
 import * as asset from "./routes/asset";
 import * as assets from "./routes/assets";
 import * as branding from "./routes/branding";
@@ -42,7 +43,8 @@ const router = new Router()
     .add("/me/organizations", myOrganizations)
     .add("/invites/redeem", inviteRedeem)
     .add("/admin/orgs", adminOrgs)
-    .add("/admin/stats", adminStats)
+    .add("/admin/metrics", adminMetrics)
+    .add("/admin/ops", adminOps)
     .add("/admin/errors", adminErrors)
     .add("/admin/errors/:id", adminError)
     .add("/admin/org-requests", adminOrgRequests)

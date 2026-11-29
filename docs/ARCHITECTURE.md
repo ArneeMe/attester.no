@@ -261,7 +261,7 @@ a route or a job fails
 reportError(e, source, place)          apps/api/src/errors/report.ts
    ├─► one JSON line on stderr          lib/log.ts
    └─► ErrorSink.record(report)         ports.ts → adapters/hasuraErrorSink.ts
-          one row per distinct error in `platform_errors`, read on /admin/status
+          one row per distinct error in `platform_errors`, read on /admin/drift
 ```
 
 - **Logs** are one JSON object per line on stdout: `time`, `level`, `event`
@@ -279,20 +279,23 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   error is written at most once a minute with the count held back, at most
   500 distinct errors are kept, and rows unseen for 30 days are pruned by the
   scheduler. Storing is fire-and-forget and never throws.
-- **Reading them:** `/admin/status` lists unresolved errors
-  (`GET /admin/errors`). "Mark as resolved" hides a row; if it happens again
-  it comes back.
-- **The platform's numbers** are on the same page (`GET /admin/stats`, platform
-  admin only): organisations, memberships, templates, certificates per week
-  and per organisation, the pending queue, sign-ins and valid sessions from
-  Nhost Auth, the outbox and Digipost queues, and the API process. Most of it
-  is counted from tables that already exist, and no row names a person
-  (`apps/api/src/stats/`).
+- **Two pages for the platform owner**, both behind `requirePlatformAdmin`,
+  each with its own route so one slow count does not hold up the other
+  (`apps/api/src/stats/`). `/admin/status` redirects to the first.
+  - **`/admin/tall`** (`GET /admin/metrics`) shows how the platform is used:
+    organisations, memberships, templates, certificates per week and per
+    organisation, the pending queue, and sign-ins and valid sessions from
+    Nhost Auth. All of it is counted from tables that already exist, and no
+    row names a person.
+  - **`/admin/drift`** (`GET /admin/ops`, `GET /admin/errors`) shows how the
+    system is doing: unresolved errors, API requests per route, the outbox
+    and Digipost queues, and the API process. "Mark as resolved" hides an
+    error; if it happens again it comes back.
 - **API use** is the one thing recorded for the numbers alone. Every request
   through `handleApi` adds to a count in memory, keyed by UTC day, route
   pattern and status class (2, 3, 4, 5); the scheduler writes the counts to
   `request_stats` and deletes days older than `TRAFFIC_RETENTION_DAYS` (400,
-  `stats/traffic.ts`). The status page shows the last 30 days per route.
+  `stats/traffic.ts`). `/admin/drift` shows the last 30 days per route.
   `/healthz` and the web app's own pages are not counted.
 - **`ErrorSink` is a port.** The Hasura adapter is the only one. A
   self-hosted GlitchTip (open source, speaks the Sentry protocol) would be a
@@ -380,7 +383,7 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   with GraphQL **variables only** — never interpolate values into query text.
 - **Owner notifications say that something is waiting, never what.** ntfy
   is used only for a new organisation request; errors are read on
-  `/admin/status`, never pushed.
+  `/admin/drift`, never pushed.
   `notifyPlatformOwner()` (`apps/api/src/lib/notifyOwner.ts`) pushes via ntfy,
   where the topic name is the only secret and anyone who learns it reads every
   message. So the payload carries no organisation name, slug, contact details
