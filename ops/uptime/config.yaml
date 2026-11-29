@@ -1,8 +1,11 @@
 alerting:
-  ntfy:
-    url: "${NTFY_SERVER}"
-    topic: "${NTFY_TOPIC}"
-    priority: 4
+  email:
+    from: "${SMTP_USER}"
+    username: "${SMTP_USER}"
+    password: "${SMTP_PASSWORD}"
+    host: "${SMTP_HOST}"
+    port: ${SMTP_PORT}
+    to: "${ALERT_EMAIL}"
     default-alert:
       failure-threshold: 3
       success-threshold: 2
@@ -17,7 +20,7 @@ endpoints:
       - "[STATUS] == 200"
       - "[RESPONSE_TIME] < 10000"
     alerts:
-      - type: ntfy
+      - type: email
 
   - name: helse
     group: api
@@ -27,7 +30,7 @@ endpoints:
       - "[STATUS] == 200"
       - "[BODY] == ok"
     alerts:
-      - type: ntfy
+      - type: email
 
   - name: web-til-api
     group: web
@@ -36,4 +39,4 @@ endpoints:
     conditions:
       - "[STATUS] == 401"
     alerts:
-      - type: ntfy
+      - type: email

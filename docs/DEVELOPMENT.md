@@ -199,9 +199,8 @@ it went"), and the same works for a risky change.
      an SMTP token (Proton: Settings → IMAP/SMTP → SMTP tokens) as password,
      and the same address in `NOTIFY_EMAIL_FROM`, e.g.
      `attester.no <hei@attester.no>`. The address must exist in the Proton
-     account. `NTFY_TOPIC` (unset ⇒ the owner is not notified of new org
-     requests; the topic name is its only secret, so generate it), `PORT`
-     (default 8787), `SCHEDULER=off` to stop the built-in scheduler,
+     account. The addresses in `PLATFORM_ADMIN_EMAILS` get an email when an
+     organisation asks to join, at most one an hour. `PORT` (default 8787), `SCHEDULER=off` to stop the built-in scheduler,
      `ERROR_STORE=off` to keep errors in the log only.
    - **Running the container.** `docker build -t attester-api .` from the
      repo root, then run it anywhere that runs a container and gives it a
@@ -263,10 +262,11 @@ it went"), and the same works for a risky change.
      latter for a friendly client-side message — keep the two in sync.
 6. The uptime check (`ops/uptime/`), on any machine that is not the API's
    host: `WEB_URL`, `API_ORIGIN` (the API's address without `/v1`) and
-   `NTFY_TOPIC` in the environment, then `docker compose up -d` in that
+   `SMTP_USER`, `SMTP_PASSWORD` (a Proton SMTP token of its own) and
+   `ALERT_EMAIL` in the environment, then `docker compose up -d` in that
    folder. Gatus checks the front page, the API's `/healthz` and that the web
-   app reaches the API, every five minutes. Three failures in a row push an
-   ntfy alert, and recovery pushes another. The alert names the check, never
+   app reaches the API, every five minutes. Three failures in a row send an
+   email, and recovery sends another. The alert names the check, never
    a user. The status page is on port 8080, bound to localhost only.
 
 ## Working style that has worked here

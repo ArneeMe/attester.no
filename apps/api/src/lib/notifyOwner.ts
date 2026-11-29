@@ -1,39 +1,26 @@
+import { noticeChannel } from "../channels";
 import { log } from "./log";
+import { platformAdminEmails } from "./platformAdmin";
 
-// Push notifications to the platform owner via ntfy. Opt-in: without
-// NTFY_TOPIC nothing is sent and the platform runs normally.
-//
-// An ntfy topic name is its only secret — anyone who learns it can read every
-// message on it. So notifications carry NOTHING identifying: no organisation
-// name, slug, contact details or message text, only that something is waiting
-// and a link to go look.
+// Tells the platform admins by email that something waits for them. Like
+// every email here, it says only that, with no link and nothing from the
+// request. At most one an hour, so a script filing requests cannot flood the
+// owner's inbox. Never throws.
+const QUIET_MS = 60 * 60 * 1000;
+let lastSent = 0;
 
-const DEFAULT_SERVER = "https://ntfy.sh";
-const TIMEOUT_MS = 5000;
-
-export async function notifyPlatformOwner(
-    title: string,
-    message: string,
-    link?: string,
-): Promise<void> {
-    const topic = process.env.NTFY_TOPIC;
-    if (!topic) return;
-
-    const server = (process.env.NTFY_SERVER || DEFAULT_SERVER).replace(/\/+$/, "");
-    const headers: Record<string, string> = { Title: title };
-    if (link) headers.Click = link;
-
+export async function notifyPlatformOwner(subject: string, text: string, now: number = Date.now()): Promise<void> {
+    const channel = noticeChannel();
+    const to = [...platformAdminEmails()];
+    if (!channel || to.length === 0 || now - lastSent < QUIET_MS) return;
+    lastSent = now;
     try {
-        const res = await fetch(`${server}/${encodeURIComponent(topic)}`, {
-            method: "POST",
-            headers,
-            body: message,
-            signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (!res.ok) {
-            log("warn", "owner_notification_rejected", { status: res.status });
-        }
+        await channel.send({ to, subject, text });
     } catch (e) {
         log("warn", "owner_notification_failed", { kind: (e as Error).name });
     }
+}
+
+export function resetOwnerNotificationsForTests(): void {
+    lastSent = 0;
 }
