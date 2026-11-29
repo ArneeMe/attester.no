@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the attester.no API from main
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+ExecStart=@DIR@/update.sh

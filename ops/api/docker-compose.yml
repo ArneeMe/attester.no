@@ -1,5 +1,6 @@
 services:
   api:
+    image: ghcr.io/arneeme/attester-api:${API_TAG:-latest}
     build:
       context: ../..
     restart: unless-stopped

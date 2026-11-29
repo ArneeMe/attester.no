@@ -34,9 +34,10 @@ that told users something false because the docs lagged the code.
 - **Small PRs, one squashed commit each, straight to `main`.** The owner has
   allowed them to be merged once the GitHub Actions jobs (ci, api-image,
   stack, e2e) are green. `main` deploys the web app to production on merge,
-  so every PR must be shippable alone. The API is updated by hand on its
-  server (DEVELOPMENT.md "Deploy checklist"); say so when a PR touches
-  `apps/api` or `packages/shared`.
+  so every PR must be shippable alone. The API follows a few minutes later:
+  CI publishes its image to GHCR and the server pulls it (DEVELOPMENT.md
+  "Deploy checklist"). A PR that needs a migration must say so, because the
+  owner runs it in Hasura before merging.
 - **Iterate.** Ship a step, look at it, decide the next one. Do not batch
   several steps into one branch because they are related.
 - **Hygiene-only PRs get closed unreviewed.** Fold small fixes into whatever

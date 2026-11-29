@@ -112,3 +112,21 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report/
           retention-days: 7
+
+  # The server pulls :latest by itself (ops/api/update.sh), so only a commit
+  # on main that passed every job above is published.
+  publish-api:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ci, api-image, stack, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push the API image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build -t ghcr.io/arneeme/attester-api:latest -t ghcr.io/arneeme/attester-api:${{ github.sha }} .
+          docker push --all-tags ghcr.io/arneeme/attester-api
