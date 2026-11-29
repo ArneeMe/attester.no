@@ -128,9 +128,12 @@ async function main(): Promise<void> {
 
     check((await api("PATCH", "/org/testorg/settings", { token: admin, body: { digipostEnabled: false } })).status === 403, "an organisation cannot change its own Digipost access");
     check((await api("GET", "/admin/orgs", { token: owner })).status === 200, "the platform owner reaches /admin");
-    const stats = await api("GET", "/admin/stats", { token: owner });
-    check(stats.status === 200 && stats.json.totals?.certificates >= 1 && stats.json.users?.total >= 3, "the owner's status page counts certificates and users from the real auth tables");
-    check((await api("GET", "/admin/stats", { token: admin })).status === 403, "an organisation admin cannot see the platform's numbers");
+    const metrics = await api("GET", "/admin/metrics", { token: owner });
+    check(metrics.status === 200 && metrics.json.totals?.certificates >= 1 && metrics.json.users?.total >= 3, "the owner's numbers count certificates and users from the real auth tables");
+    const ops = await api("GET", "/admin/ops", { token: owner });
+    check(ops.status === 200 && Array.isArray(ops.json.traffic), "the owner's operations page reads the request counts");
+    check((await api("GET", "/admin/metrics", { token: admin })).status === 403, "an organisation admin cannot see the platform's numbers");
+    check((await api("GET", "/admin/ops", { token: admin })).status === 403, "an organisation admin cannot see the platform's operations");
     check((await api("GET", "/admin/orgs", { token: admin })).status === 403, "an ordinary admin does not");
 
     const light = await api("GET", "/org/testorg/templates", { token: admin });

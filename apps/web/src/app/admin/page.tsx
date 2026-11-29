@@ -133,7 +133,8 @@ const PlatformAdminPage: React.FC = () => {
         <Shell
             right={
                 <Box sx={{ display: 'flex', gap: 2 }}>
-                    <Box component={Link} href="/admin/status" sx={headerLink}>{a.status.link}</Box>
+                    <Box component={Link} href="/admin/tall" sx={headerLink}>{a.pages.metricsLink}</Box>
+                    <Box component={Link} href="/admin/drift" sx={headerLink}>{a.pages.opsLink}</Box>
                     <Box
                         component="button"
                         type="button"
