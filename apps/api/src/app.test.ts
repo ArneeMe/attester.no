@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { handleApi } from "./app";
-import { BodyTooLarge, MAX_BODY_BYTES, sendResponse, toRequest } from "./nodeHost";
+import { BodyTooLarge, MAX_BODY_BYTES, MAX_SMALL_BODY_BYTES, sendResponse, toRequest } from "./nodeHost";
 
 const hasuraCalls: Array<{ query: string; variables: Record<string, unknown> }> = [];
 let hasuraData: Record<string, unknown> = {};
@@ -110,6 +110,17 @@ describe("over HTTP", () => {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: Buffer.alloc(MAX_BODY_BYTES + 1024, 97),
+        }).catch(() => null);
+        expect(res === null || res.status === 413).toBe(true);
+        expect(hasuraCalls).toHaveLength(0);
+    });
+
+    it("gives the large limit only to uploads, whatever Authorization says", async () => {
+        const big = Buffer.alloc(MAX_SMALL_BODY_BYTES + 1024, 97);
+        const res = await realFetch(`${base}/v1/org/echo/submissions`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: "x" },
+            body: big,
         }).catch(() => null);
         expect(res === null || res.status === 413).toBe(true);
         expect(hasuraCalls).toHaveLength(0);
