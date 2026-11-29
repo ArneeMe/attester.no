@@ -38,7 +38,7 @@ conflate the two.
 
 - Storage: a `platform_feedback` table (gated by `requirePlatformAdmin`,
   same pattern as `/admin`) is the obvious fit, but for something this
-  low-volume, a plain email via Resend to the owner's address might be
+  low-volume, a plain email to the owner's address might be
   enough and avoids adding a table + admin UI for a trickle of messages.
 - Where does the submitter prompt live — the confirmation screen (highest
   reach, but adds friction right after the thing they came to do), or `/om`

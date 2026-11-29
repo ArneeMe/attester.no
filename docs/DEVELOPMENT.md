@@ -72,7 +72,7 @@ npm run stack:down    # stop it and delete its data
   `DIGIPOST_API_URL`, `DIGIPOST_BROKER_ID` and `DIGIPOST_PRIVATE_KEY` for the
   `api` service to your test sender's values. Keep them out of git.
 
-What the rig does not cover: Cloudflare Workers, Resend, and Nhost's hosted
+What the rig does not cover: Cloudflare Workers, Proton's SMTP, and Nhost's hosted
 configuration. There is no staging copy; the cut-over was tried on the
 Worker's `workers.dev` address against production (ROADMAP "The cut-over, as
 it went"), and the same works for a risky change.
@@ -192,9 +192,14 @@ it went"), and the same works for a risky change.
    - **The API container:** required: `NHOST_SUBDOMAIN`, `NHOST_REGION`,
      `NHOST_ADMIN_SECRET` and `PUBLIC_APP_URL` (`https://attester.no`; every
      link in a QR code or an email is built from it). Optional:
-     `PLATFORM_ADMIN_EMAILS` (unset ⇒ `/admin` disabled), `RESEND_API_KEY` +
-     `NOTIFY_EMAIL_FROM` (unset ⇒ no email; the invite dialog shows the link
-     to copy), `NTFY_TOPIC` (unset ⇒ the owner is not notified of new org
+     `PLATFORM_ADMIN_EMAILS` (unset ⇒ `/admin` disabled), `SMTP_HOST`,
+     `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `NOTIFY_EMAIL_FROM` (unset
+     host or sender ⇒ no email; the invite dialog shows the link to copy).
+     With Proton: `smtp.protonmail.ch`, `587`, the sending address as user,
+     an SMTP token (Proton: Settings → IMAP/SMTP → SMTP tokens) as password,
+     and the same address in `NOTIFY_EMAIL_FROM`, e.g.
+     `attester.no <hei@attester.no>`. The address must exist in the Proton
+     account. `NTFY_TOPIC` (unset ⇒ the owner is not notified of new org
      requests; the topic name is its only secret, so generate it), `PORT`
      (default 8787), `SCHEDULER=off` to stop the built-in scheduler,
      `ERROR_STORE=off` to keep errors in the log only.

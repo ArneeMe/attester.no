@@ -109,7 +109,8 @@ services:
       PUBLIC_APP_URL: http://localhost:3000
       PLATFORM_ADMIN_EMAILS: eier@attester.test
       NOTIFY_EMAIL_FROM: varsel@attester.test
-      MAILPIT_URL: http://mailpit:8025
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
       DELIVERY_KEY: ${DELIVERY_KEY}
       DIGIPOST_API_URL: http://digipost:8090
       DIGIPOST_BROKER_ID: "1234"

@@ -18,8 +18,10 @@ Tried against the real services on 2026-11-28: sign in, `/admin`, submit,
 issue, verify a new certificate and an old echo one, password reset.
 
 Not yet met in production:
-- **Email.** Resend needs its DKIM records in DNS (below). Until then no
-  notice or invite email is sent; the invite dialog shows the link to copy.
+- **Email.** Sent over SMTP from the owner's Proton account, which already
+  holds `attester.no`. Needs an SMTP token and the `SMTP_*` variables on the
+  server (DEVELOPMENT.md). Until then no notice or invite email is sent; the
+  invite dialog shows the link to copy.
 - **Digipost.** Needs the sender agreement, the key and `DELIVERY_KEY`. The
   adapter has only met a fake that checks signatures.
 - **The retention sweep on real data.** Confirm once that an issued
@@ -55,10 +57,11 @@ whole lifecycle.
 - **SEO owner actions** — Search Console/Bing verification, sitemap
   submission, backlinks from member orgs. Full playbook: docs/SEO.md.
 
-- **Email sending needs DNS.** Admin notices and invites go through Resend
-  (`RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`). Resend only sends from `attester.no`
-  once its DKIM records are in DNS. A working mailbox is not enough. Until
-  then nothing is queued or sent and the platform behaves as before.
+- **Email goes through Proton (chosen 2026-11).** Admin notices and invites
+  are sent over SMTP (`SMTP_*`, `NOTIFY_EMAIL_FROM`) from an address on
+  `attester.no`, which Proton already signs. No new provider and no new DNS.
+  Proton's SMTP is meant for low volume; a few notices a day is far below
+  that. If it ever is not, any SMTP provider fits the same variables.
 - **`hei@attester.no`** — referenced in the help dialog and /om. Must
   actually exist.
 - **Privacy policy** — deliberately NOT shipped. A drafted `/personvern` was
@@ -138,7 +141,7 @@ JavaScript only, and the hash code would exist in two languages.
    server, so the same code can move to another host.
 3. **Ports and adapters.** The core names what it needs (`Store`,
    `NoticeChannel`, `CertificateChannel`, `Clock`) and never imports a provider.
-   Hasura, Resend and Digipost are adapters. A new channel is a new adapter.
+   Hasura, SMTP and Digipost are adapters. A new channel is a new adapter.
 4. **The server renders the PDF.** It already holds the submission until
    issuance, so rendering there exposes nothing new, and it is the only way a
    mobile client or a delivery channel can issue.
@@ -231,7 +234,7 @@ Asked 2026-11-13, not answered yet.
 
 ### Next steps, in the order they pay off
 
-1. **Finish going live.** Resend DNS, then Digipost, then the sweep check
+1. **Finish going live.** Email over Proton, then Digipost, then the sweep check
    (top of this file).
 2. **Finish error tracking.** Built: the API's own errors, the browser's and
    the web app's. Left:
