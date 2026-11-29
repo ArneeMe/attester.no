@@ -1,22 +1,20 @@
 import { digipostChannel, digipostConfigFromEnv } from "./adapters/digipostChannel";
-import { mailpitNoticeChannel } from "./adapters/mailpitNoticeChannel";
-import { resendNoticeChannel } from "./adapters/resendNoticeChannel";
+import { smtpConfigFromEnv, smtpNoticeChannel } from "./adapters/smtpNoticeChannel";
 import { sealingAvailable } from "./lib/seal";
 import { hasuraErrorSink } from "./adapters/hasuraErrorSink";
 import type { CertificateChannel, ErrorSink, NoticeChannel } from "./ports";
 
 let noticeOverride: NoticeChannel | null | undefined;
+let smtp: NoticeChannel | null = null;
 
 // Null when no provider is configured. Every caller must cope with that:
 // the platform runs without email.
 export function noticeChannel(): NoticeChannel | null {
     if (noticeOverride !== undefined) return noticeOverride;
-    const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.NOTIFY_EMAIL_FROM;
-    if (apiKey && from) return resendNoticeChannel(apiKey, from);
-    // The local test rig catches mail instead of sending it.
-    const mailpit = process.env.MAILPIT_URL;
-    return mailpit && from ? mailpitNoticeChannel(mailpit, from) : null;
+    const config = smtpConfigFromEnv();
+    if (!config) return null;
+    smtp ??= smtpNoticeChannel(config);
+    return smtp;
 }
 
 export function useNoticeChannelForTests(channel: NoticeChannel | null | undefined): void {

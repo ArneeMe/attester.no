@@ -191,7 +191,7 @@ and must cope, so the platform runs without any provider.
 
 | Port | Carries | Adapter today |
 |---|---|---|
-| `NoticeChannel` | "Something is waiting" emails and invites. Never volunteer data | Resend (`RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`). In the local test rig: Mailpit (`MAILPIT_URL`), which catches mail and sends none |
+| `NoticeChannel` | "Something is waiting" emails and invites. Never volunteer data | SMTP (`SMTP_*`, `NOTIFY_EMAIL_FROM`); Proton in production. In the local test rig: Mailpit's SMTP port, which catches mail and sends none |
 | `CertificateChannel` | A finished certificate to a person's own mailbox | Digipost (`DIGIPOST_BROKER_ID`, `DIGIPOST_PRIVATE_KEY`, `DIGIPOST_API_URL`), and only when `DELIVERY_KEY` is set |
 
 **The `notices` table is the outbox.** A row holds an organisation id and a
