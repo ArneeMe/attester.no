@@ -227,6 +227,11 @@ it went"), and the same works for a risky change.
         `docker compose up -d`; remove it again to follow `main`.
         `docker compose up -d --build` still builds on the server if GHCR
         is down.
+     Both containers run locked down: no Linux capabilities (Caddy keeps
+     only the right to listen on 80 and 443), no way to gain privileges, a
+     memory and process limit, and the API's file system is read-only
+     except `/tmp`. CI and the test rig run the API the same way, so a
+     change that needs to write to disk fails there first.
      Caddy writes no access log, so no IP address is kept. The API's own log
      goes to Docker, capped at five files of 10 MB. Nothing here is
      UpCloud-specific: the same steps work on any Linux machine.
