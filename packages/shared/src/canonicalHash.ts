@@ -2,7 +2,9 @@ export async function canonicalHash(searchParams: URLSearchParams): Promise<stri
     const copy = new URLSearchParams(searchParams);
     copy.delete("t");
     const sorted = [...copy.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
+        // Fixed to English: the issuer's Node sorts that way, and a browser in
+        // Norwegian or Danish would put "aa" after "z".
+        .sort(([a], [b]) => a.localeCompare(b, "en"))
         .map(([k, v]) => `${k}=${v}`)
         .join("&");
     const msgBuffer = new TextEncoder().encode(sorted);
