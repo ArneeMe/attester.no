@@ -204,8 +204,10 @@ time. Reliability comes from the row, not from a send succeeding:
 - `dispatchNotices` sends what is queued. It runs right after a submission and
   on every scheduled round. A failed send leaves the row and counts an attempt; after
   five the row is left alone.
-- One email per organisation per `NOTICE_QUIET_HOURS`. A notice queued inside
-  the window goes out when it ends, unless the queue was cleared meanwhile.
+- Each new request, and each reminder from a volunteer, sends one email right
+  away (the owner's choice, 2026-11-29). Requests that arrive while a notice
+  is still unsent share it. Nothing is ever sent later on its own: no
+  digest, no repeat for a request that is still waiting.
 
 ### Digipost delivery
 

@@ -119,8 +119,7 @@ account and without the platform learning who they are. Keep it that way:
   be added to do so.
 - **A reminder is the ordinary notice.** It queues "something is waiting"
   for the organisation and names nobody. It is bounded per request (not in
-  the first three days, weekly at most, three in all) and by the outbox's
-  own limit per organisation.
+  the first three days, weekly at most, three in all).
 
 ### Logs and errors
 
