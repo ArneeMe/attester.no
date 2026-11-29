@@ -40,7 +40,7 @@ test('an expired session says so instead of showing an empty org list', async ({
 
     await expect(page.getByText('Økten din er utløpt')).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('link', { name: 'Gå til innlogging' })).toBeVisible();
-    await expect(page.getByText('Du er ikke koblet til noen organisasjon ennå.')).toHaveCount(0);
+    await expect(page.getByText('Du er ikke med i noen organisasjon ennå.', { exact: false })).toHaveCount(0);
 });
 
 test('a genuinely empty membership list still reads as empty, not as an error', async ({ page }) => {
@@ -51,7 +51,7 @@ test('a genuinely empty membership list still reads as empty, not as an error', 
 
     await page.goto('/login/adminpage');
 
-    await expect(page.getByText('Du er ikke koblet til noen organisasjon ennå.')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('Du er ikke med i noen organisasjon ennå.', { exact: false })).toBeVisible({ timeout: 30000 });
     await expect(page.getByText('Økten din er utløpt')).toHaveCount(0);
 });
 
@@ -63,7 +63,7 @@ test('a failed lookup offers a retry rather than claiming there are no orgs', as
 
     await expect(page.getByText('Fikk ikke kontakt med serveren')).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: 'Prøv igjen' })).toBeVisible();
-    await expect(page.getByText('Du er ikke koblet til noen organisasjon ennå.')).toHaveCount(0);
+    await expect(page.getByText('Du er ikke med i noen organisasjon ennå.', { exact: false })).toHaveCount(0);
 });
 
 test('orgs render when the session is good', async ({ page }) => {
