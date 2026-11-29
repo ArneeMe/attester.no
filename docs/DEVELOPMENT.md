@@ -170,17 +170,19 @@ it went"), and the same works for a risky change.
 ## Deploy checklist (per release)
 
 1. Merge the PR to `main`. Workers Builds then deploys the web app by
-   itself; `npm run deploy -w @attester/web` does the same by hand. Update
-   the API on its server too, if `apps/api` or `packages/shared` changed:
-   `ssh` in, then in `~/attester.no/ops/api` run
-   `git pull && docker compose up -d --build && docker builder prune -f`.
-   The server's checkout follows `main`. The Worker builds from
+   itself; `npm run deploy -w @attester/web` does the same by hand. The API
+   deploys itself too: when every CI job is green on `main`, `publish-api`
+   pushes `ghcr.io/arneeme/attester-api:latest` (and `:<sha>`), and the
+   server's timer pulls it within five minutes (`ops/api/update.sh`). A
+   migration therefore has to be in the database *before* the merge that
+   needs it; new tables and columns are additive, so running it early is
+   safe. The Worker builds from
    the repo root with `npm run cf:build -w @attester/web` and deploys with
    `npm exec -w @attester/web -- wrangler deploy`; wrangler is installed in
    `apps/web`, so `npx wrangler` from the root finds nothing. `npm run preview -w
    @attester/web` runs the built Worker locally.
 2. Run any new `scripts/migrations/*.sql` in the Hasura console and (re-)track
-   affected tables. The first deploy of the rebuild needs four:
+   affected tables, before merging (see step 1). The first deploy of the rebuild needs four:
    `2026-11-notices.sql`, `2026-11-digipost.sql`,
    `2026-11-platform-errors.sql` and `2026-11-submission-status.sql`.
 3. Env vars are split by who needs them.
@@ -210,11 +212,17 @@ it went"), and the same works for a risky change.
      3. On the server: `curl -fsSL https://get.docker.com | sh`, then
         `git clone https://github.com/ArneeMe/attester.no && cd attester.no/ops/api`,
         `cp .env.example .env` and fill it in.
-     4. `docker compose up -d --build`. Check with
+     4. `docker compose up -d`. Check with
         `curl https://api.attester.no/healthz`.
-     5. To update: `git pull && docker compose up -d --build`, then
-        `docker builder prune -f` so old build layers do not fill the 10 GB
-        disk.
+     5. `sudo ./install-updater.sh` once. It installs a systemd timer that
+        runs `update.sh` every five minutes as the checkout's owner, who
+        must be able to run `docker`. The script pulls `main`, pulls the
+        image and restarts only what changed. `journalctl -u attester-update`
+        shows each run. Running `./update.sh` by hand does the same at once.
+        Rolling back: put `API_TAG=<sha of a good commit>` in `.env` and run
+        `docker compose up -d`; remove it again to follow `main`.
+        `docker compose up -d --build` still builds on the server if GHCR
+        is down.
      Caddy writes no access log, so no IP address is kept. The API's own log
      goes to Docker, capped at five files of 10 MB. Nothing here is
      UpCloud-specific: the same steps work on any Linux machine.

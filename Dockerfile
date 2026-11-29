@@ -12,6 +12,7 @@ COPY packages/shared packages/shared
 RUN npm run build -w @attester/api
 
 FROM node:22-alpine
+LABEL org.opencontainers.image.source=https://github.com/ArneeMe/attester.no
 ENV NODE_ENV=production PORT=8787
 WORKDIR /app
 COPY --from=build /repo/apps/api/dist/server.js /repo/apps/api/dist/server.js.map ./
