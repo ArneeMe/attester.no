@@ -1,14 +1,34 @@
 'use client'
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Paper, TextField, Typography } from '@mui/material';
 import { useUserOrgs } from './UserOrgsProvider';
 import { useAdminLang } from '@/util/useAdminLang';
+import { redeemInvite } from '@/util/auth';
+import { useToast } from '@/components/ToastProvider';
 
 const AdminOrgPicker: React.FC = () => {
-    const { orgs, status } = useUserOrgs();
+    const { orgs, status, refresh } = useUserOrgs();
     const { strings } = useAdminLang();
     const a = strings.admin.picker;
+    const toast = useToast();
+    const [code, setCode] = useState('');
+    const [joining, setJoining] = useState(false);
+
+    const join = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (joining || !code.trim()) return;
+        setJoining(true);
+        try {
+            toast.success(strings.auth.inviteJoined(await redeemInvite(code)));
+            setCode('');
+            await refresh();
+        } catch (err) {
+            toast.error((err as Error).message);
+        } finally {
+            setJoining(false);
+        }
+    };
 
     if (status === 'loading') {
         return (
@@ -44,6 +64,24 @@ const AdminOrgPicker: React.FC = () => {
                         </Typography>
                     </Paper>
                 )}
+                <Paper sx={{ p: 3 }}>
+                    <Typography variant="h6" gutterBottom>{a.codeTitle}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{a.codeIntro}</Typography>
+                    <Box component="form" onSubmit={join} sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                        <TextField
+                            size="small"
+                            label={a.codeLabel}
+                            value={code}
+                            onChange={(e) => setCode(e.target.value.toUpperCase())}
+                            disabled={joining}
+                            autoComplete="off"
+                            slotProps={{ htmlInput: { maxLength: 12, style: { fontFamily: 'monospace', letterSpacing: '0.1em' } } }}
+                        />
+                        <Button type="submit" variant="outlined" disabled={joining || !code.trim()}>
+                            {joining ? <CircularProgress size={20} /> : a.codeButton}
+                        </Button>
+                    </Box>
+                </Paper>
             </Box>
         </Box>
     );

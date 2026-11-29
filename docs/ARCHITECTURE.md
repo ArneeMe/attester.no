@@ -34,7 +34,7 @@ browser or app ──► attester.no/api/v1/<path>      apps/web/src/app/api/v1/
   starts the scheduler.
 - The forwarder in the web app keeps browser calls same-origin, so the API
   needs no CORS. A mobile app can call the container directly.
-- Links the API hands out (QR codes, invite and notice emails) are built from
+- Links the API hands out (QR codes) are built from
   `PUBLIC_APP_URL`, never from the request. The Host header is the caller's to
   choose.
 - The web app keeps exactly one database call of its own: the frozen legacy
@@ -61,7 +61,8 @@ browser or app ──► attester.no/api/v1/<path>      apps/web/src/app/api/v1/
 - `certificates` — id, `submission_id` (opaque lookup key from the QR URL's
   `id=` param — NOT a personal reference), `hash`, `template_id`,
   `organization_id`, `issued_by`, `created_at`. Never anything personal.
-- `invites` — 7-day tokens; redemption requires session email == invited email.
+- `invites` — 7 days. `token` holds a hash of the invite code, never the code;
+  redemption requires session email == invited email.
 - `notices` — outbox for emails to an org's admins. Organisation id and kind
   only; see "Channels and the outbox".
 - `org_settings` — per-org switches (`digipost_enabled`). `organizations`
@@ -339,8 +340,12 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
 - **Only platform admins need a verified address.** The allowlist requires
   `emailVerified`, so whoever first registers the owner's address cannot
   inherit the platform. Ordinary users never verify (the owner's choice,
-  2026-11): an invite needs the secret link and an account with the invited
-  address, and the link is the proof. Set `email_verified` for platform
+  2026-11): an invite needs the code sent to the address and an account with
+  that address, and the code is the proof. Emails carry no links (the owner's
+  choice), so the code is typed in on the organisation picker. The inviter
+  sees the code only when the email could not be sent; otherwise a member
+  could redeem it from an account of their own. A new organisation's first
+  member is invited the same way, never attached directly. Set `email_verified` for platform
   admins once in SQL; email verification in Nhost stays off.
 - **Bounded everywhere a stranger can write.** Anonymous bodies are capped at
   128 KB before a route sees them, an organisation's unissued queue at 2,000
@@ -378,7 +383,7 @@ reportError(e, source, place)          apps/api/src/errors/report.ts
   verifiable — an unvetted org issuing official-looking certificates attacks
   the core proposition, not just the signup flow. Approving mints an invite
   rather than attaching a member, so the applicant needs no prior account and
-  a leaked link still grants nothing (redeem requires the session email to
+  a leaked code still grants nothing (redeem requires the session email to
   match).
 - All Hasura access goes through `hasuraAdmin()` (`apps/api/src/lib/hasura.ts`)
   with GraphQL **variables only** — never interpolate values into query text.

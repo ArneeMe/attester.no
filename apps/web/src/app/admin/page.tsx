@@ -30,6 +30,7 @@ const PlatformAdminPage: React.FC = () => {
     const [slug, setSlug] = useState('');
     const [name, setName] = useState('');
     const [adminEmail, setAdminEmail] = useState('');
+    const [createdCode, setCreatedCode] = useState<{ text: string; code: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [digipostAvailable, setDigipostAvailable] = useState(false);
 
@@ -86,7 +87,8 @@ const PlatformAdminPage: React.FC = () => {
             });
             const json = await res.json();
             if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
-            toast.success(a.created(json.organization.name, json.firstMember));
+            if (json.emailed) toast.success(a.created(json.organization.name, json.firstMember));
+            else setCreatedCode({ text: a.createdCode(json.organization.name, json.firstMember), code: json.inviteCode });
             setSlug(''); setName(''); setAdminEmail('');
             await load();
         } catch (err) {
@@ -189,6 +191,12 @@ const PlatformAdminPage: React.FC = () => {
                         {busy ? <CircularProgress size={20} /> : a.createButton}
                     </Button>
                 </Box>
+                {createdCode && (
+                    <Box sx={{ mt: 2 }}>
+                        <Typography variant="body2" gutterBottom>{createdCode.text}</Typography>
+                        <TextField size="small" value={createdCode.code} slotProps={{ input: { readOnly: true } }} />
+                    </Box>
+                )}
             </Paper>
 
             <Paper sx={{ p: 3 }}>

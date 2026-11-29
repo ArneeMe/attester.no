@@ -39,7 +39,7 @@ const OrgRequests: React.FC<Props> = ({ strings, lang, onApproved }) => {
     const [slug, setSlug] = useState('');
     const [organizationName, setOrganizationName] = useState('');
     const [busy, setBusy] = useState(false);
-    const [inviteLink, setInviteLink] = useState<string | null>(null);
+    const [inviteCode, setInviteCode] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -60,7 +60,7 @@ const OrgRequests: React.FC<Props> = ({ strings, lang, onApproved }) => {
         setEditing(r.id);
         setSlug(r.requestedSlug);
         setOrganizationName(r.organizationName);
-        setInviteLink(null);
+        setInviteCode(null);
     };
 
     const send = async (id: string, action: 'approve' | 'reject') => {
@@ -80,7 +80,8 @@ const OrgRequests: React.FC<Props> = ({ strings, lang, onApproved }) => {
                 toast.success(a.rejected);
             } else {
                 toast.success(a.approved(json.organization.name));
-                setInviteLink(json.inviteLink);
+                if (json.emailed) toast.success(a.inviteSent(json.inviteEmail));
+                setInviteCode(json.inviteCode);
                 onApproved();
             }
             setEditing(null);
@@ -108,10 +109,10 @@ const OrgRequests: React.FC<Props> = ({ strings, lang, onApproved }) => {
         <Paper sx={{ p: 3, mb: 3 }}>
             <Typography variant="h6" gutterBottom>{a.title(pending.length)}</Typography>
 
-            {inviteLink && (
+            {inviteCode && (
                 <Box sx={{ mb: 2 }}>
-                    <Typography variant="body2" gutterBottom>{a.inviteLink}</Typography>
-                    <TextField size="small" fullWidth value={inviteLink} slotProps={{ input: { readOnly: true } }} />
+                    <Typography variant="body2" gutterBottom>{a.inviteCodeIntro}</Typography>
+                    <TextField size="small" fullWidth value={inviteCode} slotProps={{ input: { readOnly: true } }} />
                 </Box>
             )}
 

@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
 import { randomBytes } from "node:crypto";
 import { handleApi } from "./app";
-import { useCertificateChannelForTests } from "./channels";
+import { useCertificateChannelForTests, useNoticeChannelForTests } from "./channels";
 
 // Drives the real routes with a real signed token against a scripted Hasura.
 
@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     useCertificateChannelForTests(undefined);
+    useNoticeChannelForTests(undefined);
     delete process.env.DELIVERY_KEY;
 });
 
@@ -175,7 +176,7 @@ describe("platform admin", () => {
 });
 
 describe("invite", () => {
-    const TOKEN = "55555555-5555-5555-5555-555555555555";
+    const CODE = "ABCD-EFGH";
 
     beforeEach(() => {
         answers.GetInvite = { invites: [{ id: "i1", organization_id: ORG, email: "ny@echo.no", expires_at: "2999-01-01T00:00:00Z", redeemed_at: null }] };
@@ -185,14 +186,35 @@ describe("invite", () => {
         answers.OrgById = { organizations: [{ id: ORG, slug: "echo", name: "echo" }] };
     });
 
-    it("needs no verified email: the secret link is the proof", async () => {
+    it("needs no verified email: the code is the proof", async () => {
         answers.GetUsersByIds = { users: [{ id: USER, email: "ny@echo.no", displayName: null, emailVerified: false }] };
-        expect((await call("POST", "/invites/redeem", { token: TOKEN })).status).toBe(200);
+        expect((await call("POST", "/invites/redeem", { code: CODE })).status).toBe(200);
+    });
+
+    it("stores only a hash of the code, and keeps an emailed code from the inviter", async () => {
+        const sent: string[] = [];
+        useNoticeChannelForTests({ async send(n) { sent.push(n.text); } });
+        answers.CreateInvite = {};
+        answers.OrgName = { organizations: [{ name: "echo" }] };
+        const body = (await (await call("POST", "/org/echo/invites", { email: "ny@echo.no" })).json()) as { code: string | null; emailed: boolean };
+        expect(body).toEqual({ code: null, emailed: true });
+        const code = /[A-Z2-9]{4}-[A-Z2-9]{4}/.exec(sent[0])![0];
+        expect(sent[0]).not.toMatch(/https?:/);
+        expect(JSON.stringify(calls.find((c) => c.query.includes("CreateInvite"))!.variables)).not.toContain(code);
+    });
+
+    it("hands the code to the inviter when no email could be sent", async () => {
+        useNoticeChannelForTests(null);
+        answers.CreateInvite = {};
+        answers.OrgName = { organizations: [{ name: "echo" }] };
+        const body = (await (await call("POST", "/org/echo/invites", { email: "ny@echo.no" })).json()) as { code: string | null; emailed: boolean };
+        expect(body.emailed).toBe(false);
+        expect(body.code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
     });
 
     it("is still refused to an account with another address", async () => {
         answers.GetUsersByIds = { users: [{ id: USER, email: "annen@echo.no", displayName: null, emailVerified: true }] };
-        expect((await call("POST", "/invites/redeem", { token: TOKEN })).status).toBe(403);
+        expect((await call("POST", "/invites/redeem", { code: CODE })).status).toBe(403);
         expect(mutations()).toHaveLength(0);
     });
 });

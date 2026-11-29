@@ -29,8 +29,7 @@ const MembersPage: React.FC = () => {
     const [newEmail, setNewEmail] = useState('');
     const [busy, setBusy] = useState(false);
     const [toRemove, setToRemove] = useState<Member | null>(null);
-    const [inviteLink, setInviteLink] = useState<string | null>(null);
-    const [inviteEmailed, setInviteEmailed] = useState(false);
+    const [inviteCode, setInviteCode] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -61,8 +60,8 @@ const MembersPage: React.FC = () => {
             });
             const json = await res.json();
             if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
-            setInviteLink(json.link);
-            setInviteEmailed(json.emailed);
+            if (json.emailed) toast.success(a.inviteEmailed(newEmail.trim()));
+            else setInviteCode(json.code);
             setNewEmail('');
         } catch (err) {
             toast.error((err as Error).message);
@@ -154,25 +153,25 @@ const MembersPage: React.FC = () => {
             </Paper>
 
             <ConfirmDialog
-                open={inviteLink !== null}
+                open={inviteCode !== null}
                 title={a.inviteTitle}
-                message={inviteEmailed ? a.inviteEmailedMsg : a.inviteLinkMsg}
-                details={inviteLink ? (
-                    <Typography variant="body2" sx={{ wordBreak: 'break-all', mt: 1 }}>
-                        <code>{inviteLink}</code>
+                message={a.inviteCodeMsg}
+                details={inviteCode ? (
+                    <Typography variant="h5" sx={{ mt: 1, fontFamily: 'monospace', letterSpacing: '0.1em' }}>
+                        {inviteCode}
                     </Typography>
                 ) : null}
                 onConfirm={async () => {
                     try {
-                        await navigator.clipboard.writeText(inviteLink ?? '');
-                        toast.success(a.linkCopied);
+                        await navigator.clipboard.writeText(inviteCode ?? '');
+                        toast.success(a.codeCopied);
                     } catch {
                         toast.error(a.copyFailed);
                     }
                 }}
-                onClose={() => setInviteLink(null)}
-                confirmButtonText={a.copyLink}
-                secondaryAction={{ label: a.close, onClick: () => setInviteLink(null) }}
+                onClose={() => setInviteCode(null)}
+                confirmButtonText={a.copyCode}
+                secondaryAction={{ label: a.close, onClick: () => setInviteCode(null) }}
                 showCancelButton={false}
             />
 

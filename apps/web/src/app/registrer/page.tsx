@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Box, Button, CircularProgress, Container, TextField, Typography } from '@mui/material';
-import { PASSWORD_MIN_LENGTH, redeemInvite, signup } from '@/util/auth';
+import { PASSWORD_MIN_LENGTH, signup } from '@/util/auth';
 import { useToast } from '@/components/ToastProvider';
 import { getStrings } from '@/strings';
 import LanguageToggle from '@/components/LanguageToggle';
@@ -19,14 +19,8 @@ const RegisterPage: React.FC = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const lang = searchParams.get('lang');
-    const inviteToken = searchParams.get('invite');
     const s = getStrings(lang).auth;
-    const withInvite = (path: string) => {
-        const query = new URLSearchParams();
-        if (lang === 'en') query.set('lang', 'en');
-        if (inviteToken) query.set('invite', inviteToken);
-        return query.size ? `${path}?${query}` : path;
-    };
+    const withLang = (path: string) => (lang === 'en' ? `${path}?lang=en` : path);
     const toast = useToast();
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -45,14 +39,6 @@ const RegisterPage: React.FC = () => {
             const hasSession = await signup(email, password, displayName.trim());
             if (hasSession) {
                 toast.success(s.registerDone);
-                if (inviteToken) {
-                    try {
-                        const orgName = await redeemInvite(inviteToken);
-                        toast.success(s.inviteJoined(orgName));
-                    } catch (e) {
-                        toast.error((e as Error).message);
-                    }
-                }
                 router.push('/login/adminpage');
             } else {
                 setNeedsVerification(true);
@@ -74,7 +60,6 @@ const RegisterPage: React.FC = () => {
                 {needsVerification ? (
                     <Typography variant="body1" sx={{ mt: 2 }}>
                         {s.verifyEmail}
-                        {inviteToken && ` ${s.inviteAfterVerify}`}
                     </Typography>
                 ) : (
                     <>
@@ -150,7 +135,7 @@ const RegisterPage: React.FC = () => {
                         </Box>
                     </>
                 )}
-                <Link href={withInvite('/login')}>{s.hasAccount}</Link>
+                <Link href={withLang('/login')}>{s.hasAccount}</Link>
                 <Box sx={{ mt: 2 }}>
                     <LanguageToggle />
                 </Box>
