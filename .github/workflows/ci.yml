@@ -52,7 +52,7 @@ jobs:
           docker network create ops
           docker run -d --name api --network ops -e SCHEDULER=off \
             --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges attester-api
-          docker run -d --name caddy --network ops -p 8080:80 -e API_DOMAIN=:80 \
+          docker run -d --name caddy --network ops -p 8080:80 -e API_DOMAIN=:80 -e WEB_DOMAIN=:81 \
             -v "$PWD/ops/api/Caddyfile:/etc/caddy/Caddyfile:ro" \
             --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges caddy:2.10-alpine
           for i in $(seq 1 20); do curl -sf http://localhost:8080/healthz && break; sleep 1; done

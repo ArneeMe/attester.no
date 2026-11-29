@@ -208,11 +208,15 @@ it went"), and the same works for a risky change.
      on `PORT`, answers `/healthz`, runs as a non-root user and keeps no
      state on disk. Give it at least 512 MB; rendering a PDF needs memory.
    - **On UpCloud (chosen 2026-11).** `ops/api/` holds a compose file that
-     runs the API behind Caddy, which fetches the HTTPS certificate itself.
+     runs the API and the web app behind Caddy, which fetches the HTTPS
+     certificates itself. The web app answers on `WEB_DOMAIN`
+     (`ny.attester.no` until `attester.no` is switched from Cloudflare) and
+     gets only `NHOST_ADMIN_SECRET` from `.env`, for the legacy verify route.
      1. Create a Cloud Server: Ubuntu 24.04 LTS, 2 GB, in Stavanger or
         Helsinki, with your SSH key. Open ports 22, 80 and 443 in its
         firewall.
-     2. Point an A record for `api.attester.no` at the server's IP.
+     2. Point A records for `api.attester.no` and `WEB_DOMAIN` at the
+        server's IP, as "DNS only" in Cloudflare.
      3. On the server: `curl -fsSL https://get.docker.com | sh`, then
         `git clone https://github.com/ArneeMe/attester.no && cd attester.no/ops/api`,
         `cp .env.example .env` and fill it in.
