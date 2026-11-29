@@ -131,7 +131,9 @@ them. This is a deliberate choice of the owner: full control, no tracking.
   event and `reportError()` (`errors/report.ts`) for a failure. They are the
   only two ways anything is written down.
 - **Free text is scrubbed before it is kept** (`scrub()` in `lib/log.ts`):
-  quoted text, emails, uuids and digit runs go. Error messages from Hasura, a
+  the query and fragment of any link (on the verify page the query is the
+  certificate), quoted text in any kind of quotes, emails, uuids and digit
+  runs go. Error messages from Hasura, a
   JSON parser or a provider can quote the value that caused them. Never log
   or store an error message that has not been through `scrub()`.
 - **A log line or error row must not identify a caller.** No IP, no user

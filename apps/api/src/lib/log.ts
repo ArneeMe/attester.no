@@ -33,12 +33,16 @@ export function scrubStack(stack: string): string {
 
 export function scrub(text: string): string {
     return text
+        .replace(/(\S)[?#]\S+/g, "$1")
         .replace(/"(?:[^"\\]|\\.)*"/g, '"…"')
         .replace(/'(?:[^'\\]|\\.)*'/g, "'…'")
         .replace(/`[^`]*`/g, "`…`")
-        .replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g, "<email>")
+        .replace(/«[^»]*»/g, "«…»")
+        .replace(/“[^”]*”/g, "“…”")
+        .replace(/‘[^’]*’/g, "‘…’")
+        .replace(/[^\s@"'<>]+(?:@|%40)[^\s@"'<>]+\.[^\s@"'<>]+/gi, "<email>")
         .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
-        .replace(/\d{5,}/g, "#")
+        .replace(/\+?\d(?:[ .-]?\d){4,}/g, "#")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 300);
