@@ -49,6 +49,18 @@ describe("scrub", () => {
         expect(clean).toContain("invalid input syntax for type uuid");
     });
 
+    it("removes the query and fragment of a link, typographic quotes, encoded emails and spaced numbers", () => {
+        const dirty =
+            "Failed to load https://attester.no/org/echo/verify?t=1&id=2&name=Ola%20Nordmann&group=Styret "
+            + "and /org/echo/status#token, «Kari Nordmann», “Per”, ‘Leder’, kari%40example.no, 912 34 567, 2026-11-29";
+        const clean = scrub(dirty);
+        for (const secret of ["Ola", "Styret", "token", "Kari", "Per", "Leder", "kari", "912", "2026-11-29"]) {
+            expect(clean).not.toContain(secret);
+        }
+        expect(clean).toContain("https://attester.no/org/echo/verify");
+        expect(clean).toContain("/org/echo/status");
+    });
+
     it("bounds the length", () => {
         expect(scrub("x".repeat(5000)).length).toBeLessThanOrEqual(300);
     });

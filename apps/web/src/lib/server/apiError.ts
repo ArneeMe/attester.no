@@ -8,6 +8,6 @@ import { NextResponse } from "next/server";
 // `json.error ?? "Kunne ikke laste maler"` keep falling back to their own
 // meaningful message instead of rendering a bare token.
 export function serverError(e: unknown, context: string): NextResponse {
-    console.error(`${context}:`, (e as Error).message);
+    console.error(`${context}:`, e instanceof Error ? e.name : "NonError");
     return NextResponse.json({ code: "server_error" }, { status: 500 });
 }

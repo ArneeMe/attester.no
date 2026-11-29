@@ -11,7 +11,7 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
     try {
         target = apiUrl("/" + path.map(encodeURIComponent).join("/"), req.nextUrl.searchParams);
     } catch (e) {
-        console.error("api proxy:", (e as Error).message);
+        console.error("api proxy:", e instanceof Error ? e.name : "NonError");
         return Response.json({ code: "server_error" }, { status: 502 });
     }
     const headers = new Headers();
@@ -29,7 +29,7 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
             cache: "no-store",
         });
     } catch (e) {
-        console.error("api proxy:", (e as Error).message);
+        console.error("api proxy:", e instanceof Error ? e.name : "NonError");
         return Response.json({ code: "server_error" }, { status: 502 });
     }
     // Answers depend on who asks. Nothing between the API and the browser
