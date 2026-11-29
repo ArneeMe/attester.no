@@ -1,5 +1,6 @@
-import { json, appOrigin } from "../http";
+import { json } from "../http";
 import { hasuraAdmin } from "../lib/hasura";
+import { createInvite } from "../lib/createOrg";
 import { requireOrgMemberBySlug } from "../lib/apiAuth";
 import { sendInviteEmail } from "../lib/notify";
 import { serverError } from "../lib/apiError";
@@ -20,17 +21,8 @@ export async function POST(
     const normalized = email.trim().toLowerCase();
 
     try {
-        const [invite, org] = await Promise.all([
-            hasuraAdmin<{ insert_invites_one: { token: string } }>(
-                `mutation CreateInvite($organizationId: uuid!, $email: String!, $createdBy: uuid!) {
-                    insert_invites_one(object: {
-                        organization_id: $organizationId,
-                        email: $email,
-                        created_by: $createdBy
-                    }) { token }
-                }`,
-                { organizationId: auth.organizationId, email: normalized, createdBy: auth.userId },
-            ),
+        const [code, org] = await Promise.all([
+            createInvite(auth.organizationId, normalized, auth.userId),
             hasuraAdmin<{ organizations: Array<{ name: string }> }>(
                 `query OrgName($id: uuid!) {
                     organizations(where: { id: { _eq: $id } }, limit: 1) { name }
@@ -38,12 +30,11 @@ export async function POST(
                 { id: auth.organizationId },
             ),
         ]);
-        const token = invite.insert_invites_one.token;
-        const origin = appOrigin();
-        const link = `${origin}/registrer?invite=${encodeURIComponent(token)}`;
         const orgName = org.organizations[0]?.name ?? slug;
-        const emailed = await sendInviteEmail(normalized, orgName, link);
-        return json({ link, emailed });
+        const emailed = await sendInviteEmail(normalized, orgName, code);
+        // Sent by email, the code stays with the invited person. Handing it to
+        // the inviter too would let them redeem it from an account of their own.
+        return json({ code: emailed ? null : code, emailed });
     } catch (e) {
         return serverError(e, "api/org/[slug]/invites");
     }

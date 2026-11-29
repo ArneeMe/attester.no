@@ -3,6 +3,7 @@ import { hasuraAdmin } from "../lib/hasura";
 import { requireSession } from "../lib/apiAuth";
 import { getUsersByIds } from "../lib/authUsers";
 import { serverError } from "../lib/apiError";
+import { tokenFromCode } from "../lib/inviteCode";
 
 type InviteRow = {
     id: string;
@@ -13,20 +14,18 @@ type InviteRow = {
 };
 
 /**
- * Redeem an invite token: the CALLER's session email must match the invited
- * address, so a leaked link alone grants nothing — you also need to control
- * the invited mailbox (Nhost verifies emails at signup).
+ * Redeem an invite code. Accounts are not email-verified, so the code, which
+ * only reached the invited mailbox, is the proof. The caller's email must
+ * also match, so a leaked code alone grants nothing.
  */
 export async function POST(req: Request) {
     const session = await requireSession(req);
     if (session instanceof Response) return session;
 
-    const { token } = await req.json().catch(() => ({} as { token?: unknown }));
-    // The token variable is typed uuid! in the GraphQL query — validate the
-    // shape here so a malformed token is a clean 404, not a Hasura error.
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (typeof token !== "string" || !UUID_RE.test(token)) {
-        return json({ error: "Invitasjonen er ugyldig eller utløpt" }, { status: 404 });
+    const { code } = await req.json().catch(() => ({} as { code?: unknown }));
+    const token = tokenFromCode(code);
+    if (!token) {
+        return json({ error: "Koden er feil eller utløpt" }, { status: 404 });
     }
 
     try {
@@ -40,13 +39,13 @@ export async function POST(req: Request) {
         );
         const invite = data.invites[0];
         if (!invite || invite.redeemed_at || Date.parse(invite.expires_at) < Date.now()) {
-            return json({ error: "Invitasjonen er ugyldig eller utløpt" }, { status: 404 });
+            return json({ error: "Koden er feil eller utløpt" }, { status: 404 });
         }
 
         const [user] = await getUsersByIds([session.userId]);
         if (!user?.email || user.email.toLowerCase() !== invite.email.toLowerCase()) {
             return json(
-                { error: "Invitasjonen gjelder en annen e-postadresse enn kontoen din" },
+                { error: "Koden gjelder en annen e-postadresse enn kontoen din" },
                 { status: 403 },
             );
         }

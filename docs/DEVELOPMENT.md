@@ -194,7 +194,7 @@ it went"), and the same works for a risky change.
      link in a QR code or an email is built from it). Optional:
      `PLATFORM_ADMIN_EMAILS` (unset ⇒ `/admin` disabled), `SMTP_HOST`,
      `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `NOTIFY_EMAIL_FROM` (unset
-     host or sender ⇒ no email; the invite dialog shows the link to copy).
+     host or sender ⇒ no email; the invite dialog shows the code to pass on).
      With Proton: `smtp.protonmail.ch`, `587`, the sending address as user,
      an SMTP token (Proton: Settings → IMAP/SMTP → SMTP tokens) as password,
      and the same address in `NOTIFY_EMAIL_FROM`, e.g.

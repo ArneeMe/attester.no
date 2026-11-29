@@ -1,4 +1,5 @@
-import { json, appOrigin } from "../http";
+import { json } from "../http";
+import { sendInviteEmail } from "../lib/notify";
 import { hasuraAdmin } from "../lib/hasura";
 import { requirePlatformAdmin } from "../lib/platformAdmin";
 import { createInvite, createOrganization, slugIsTaken } from "../lib/createOrg";
@@ -78,7 +79,8 @@ export async function POST(
         }
 
         const organizationId = await createOrganization(slug, organizationName);
-        const token = await createInvite(organizationId, request.contact_email, auth.userId);
+        const code = await createInvite(organizationId, request.contact_email, auth.userId);
+        const emailed = await sendInviteEmail(request.contact_email, organizationName, code);
 
         await hasuraAdmin(
             `mutation ApproveOrgRequest($id: uuid!, $organizationId: uuid!, $handledBy: uuid!) {
@@ -98,7 +100,8 @@ export async function POST(
         return json({
             status: "approved",
             organization: { id: organizationId, slug, name: organizationName },
-            inviteLink: `${appOrigin()}/registrer?invite=${encodeURIComponent(token)}`,
+            inviteCode: emailed ? null : code,
+            emailed,
             inviteEmail: request.contact_email,
         });
     } catch (e) {

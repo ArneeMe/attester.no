@@ -1,8 +1,8 @@
 import { json } from "../http";
 import { hasuraAdmin } from "../lib/hasura";
 import { requirePlatformAdmin } from "../lib/platformAdmin";
-import { getUserByEmail } from "../lib/authUsers";
-import { createOrganizationWithMember, slugIsTaken } from "../lib/createOrg";
+import { createInvite, createOrganization, slugIsTaken } from "../lib/createOrg";
+import { sendInviteEmail } from "../lib/notify";
 import { MAX_NAME_LEN, MAX_SLUG_LEN, SLUG_RE } from "@attester/shared/orgRequest";
 import { serverError } from "../lib/apiError";
 import { certificateChannel } from "../channels";
@@ -55,18 +55,15 @@ export async function POST(req: Request) {
             return json({ error: `Organisasjonen "${slug}" finnes allerede` }, { status: 409 });
         }
 
-        const user = await getUserByEmail(adminEmail.trim().toLowerCase());
-        if (!user) {
-            return json(
-                { error: "Fant ingen brukerkonto for e-posten. Be personen registrere seg på /registrer først." },
-                { status: 404 },
-            );
-        }
-
-        const orgId = await createOrganizationWithMember(slug, name.trim(), user.id);
+        const email = adminEmail.trim().toLowerCase();
+        const orgId = await createOrganization(slug, name.trim());
+        const code = await createInvite(orgId, email, auth.userId);
+        const emailed = await sendInviteEmail(email, name.trim(), code);
         return json({
             organization: { id: orgId, slug, name: name.trim() },
-            firstMember: user.email,
+            firstMember: email,
+            inviteCode: emailed ? null : code,
+            emailed,
         });
     } catch (e) {
         return serverError(e, "api/admin/orgs");

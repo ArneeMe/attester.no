@@ -28,11 +28,11 @@ export const logout = async (): Promise<void> => {
     await nhost.auth.signOut({ refreshToken: session?.refreshToken });
 };
 
-export const redeemInvite = async (token: string): Promise<string> => {
+export const redeemInvite = async (code: string): Promise<string> => {
     const res = await fetch('/api/v1/invites/redeem', {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...authHeader() },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ code }),
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error ?? 'Server error');

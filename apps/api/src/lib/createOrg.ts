@@ -1,4 +1,5 @@
 import { hasuraAdmin } from "./hasura";
+import { newInviteCode } from "./inviteCode";
 
 export async function slugIsTaken(slug: string): Promise<boolean> {
     const data = await hasuraAdmin<{ organizations: Array<{ id: string }> }>(
@@ -21,39 +22,24 @@ export async function createOrganization(slug: string, name: string): Promise<st
     return organizationId;
 }
 
-// One mutation, so Hasura's single transaction rules out a memberless org.
-export async function createOrganizationWithMember(
-    slug: string,
-    name: string,
-    userId: string,
-): Promise<string> {
-    const organizationId = crypto.randomUUID();
-    await hasuraAdmin(
-        `mutation CreateOrgWithMember($orgId: uuid!, $slug: String!, $name: String!, $userId: uuid!) {
-            insert_organizations_one(object: { id: $orgId, slug: $slug, name: $name }) { id }
-            insert_user_organizations_one(object: { user_id: $userId, organization_id: $orgId }) { user_id }
-        }`,
-        { orgId: organizationId, slug, name, userId },
-    );
-    return organizationId;
-}
-
-// Approval invites rather than attaching a member, because the applicant has
-// no account yet.
+// A new organisation's first member is invited, never attached: accounts are
+// not email-verified, so only the code sent to the address proves it.
 export async function createInvite(
     organizationId: string,
     email: string,
     createdBy: string | null,
 ): Promise<string> {
-    const data = await hasuraAdmin<{ insert_invites_one: { token: string } }>(
-        `mutation CreateInvite($organizationId: uuid!, $email: String!, $createdBy: uuid) {
+    const { code, token } = newInviteCode();
+    await hasuraAdmin(
+        `mutation CreateInvite($organizationId: uuid!, $email: String!, $createdBy: uuid, $token: uuid!) {
             insert_invites_one(object: {
                 organization_id: $organizationId,
                 email: $email,
-                created_by: $createdBy
-            }) { token }
+                created_by: $createdBy,
+                token: $token
+            }) { id }
         }`,
-        { organizationId, email, createdBy },
+        { organizationId, email, createdBy, token },
     );
-    return data.insert_invites_one.token;
+    return code;
 }
