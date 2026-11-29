@@ -72,4 +72,20 @@ describe('canonicalHash', () => {
             .join('');
         expect(h).toBe(expected);
     });
+
+    it('sorts keys the English way whatever the viewer\'s language', async () => {
+        const p = new URLSearchParams({ navn: 'Ola', id: 'x', aarskull: '2024' });
+        const expected = await crypto.subtle.digest('SHA-512', new TextEncoder().encode('aarskull=2024&id=x&navn=Ola'));
+        const hex = Array.from(new Uint8Array(expected)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        expect(await canonicalHash(p)).toBe(hex);
+        const original = String.prototype.localeCompare;
+        String.prototype.localeCompare = function (this: string, that: string, locales?: string | string[], options?: Intl.CollatorOptions) {
+            return original.call(this, that, locales ?? 'nb', options);
+        };
+        try {
+            expect(await canonicalHash(p)).toBe(hex);
+        } finally {
+            String.prototype.localeCompare = original;
+        }
+    });
 });

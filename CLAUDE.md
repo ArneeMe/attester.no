@@ -298,7 +298,9 @@ Algorithm:
 1. Build a `URLSearchParams` from the cert fields (issuer side: see
    `buildCertParams`).
 2. Drop `t` from the params.
-3. Sort the remaining entries by key, ascending.
+3. Sort the remaining entries by key, ascending, with English collation
+   (`localeCompare(b, "en")`). Not the runtime's locale: a Norwegian browser
+   sorts "aa" after "z", and a genuine certificate would fail to verify.
 4. Join as `key=value&key=value&...`.
 5. SHA-512 hex over that UTF-8 byte sequence.
 
