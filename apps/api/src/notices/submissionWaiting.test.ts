@@ -40,9 +40,7 @@ beforeEach(() => {
         else if (q.includes("QueueNotice")) {
             rows.push({ id: `n${rows.length}`, organization_id: String(v.organizationId), sent_at: null, attempts: 0 });
         } else if (q.includes("UnsentNotices")) data = { notices: unsent.filter((r) => r.attempts < Number(v.maxAttempts)) };
-        else if (q.includes("RecentNotice")) {
-            data = { notices: rows.filter((r) => r.sent_at !== null && r.sent_at >= String(v.since)) };
-        } else if (q.includes("NoticeRecipients")) {
+        else if (q.includes("NoticeRecipients")) {
             data = {
                 organizations: [{ name: "Echo", slug: "echo" }],
                 user_organizations: [{ user_id: "u1" }, { user_id: "u2" }],
@@ -92,12 +90,12 @@ describe("submission notices", () => {
         expect(rows).toHaveLength(1);
     });
 
-    it("stays quiet inside the window and sends once it has passed", async () => {
+    it("emails again for every new request, at once, and never later on its own", async () => {
         await queueSubmissionNotice(ORG);
         await dispatchNotices(NOW);
         await queueSubmissionNotice(ORG);
-        await dispatchNotices(new Date(NOW.getTime() + 3600_000));
-        expect(sentMail).toHaveLength(1);
+        await dispatchNotices(new Date(NOW.getTime() + 60_000));
+        expect(sentMail).toHaveLength(2);
         await dispatchNotices(new Date(NOW.getTime() + 7 * 3600_000));
         expect(sentMail).toHaveLength(2);
     });
