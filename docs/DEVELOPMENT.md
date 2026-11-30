@@ -215,8 +215,9 @@ it went"), and the same works for a risky change.
      1. Create a Cloud Server: Ubuntu 24.04 LTS, 2 GB, in Stavanger or
         Helsinki, with your SSH key. Open ports 22, 80 and 443 in its
         firewall.
-     2. Point A records for `api.attester.no` and `WEB_DOMAIN` at the
-        server's IP, as "DNS only" in Cloudflare.
+     2. Point A records for `api.attester.no`, `WEB_DOMAIN` and
+        `WWW_DOMAIN` at the server's IP, as "DNS only" in Cloudflare. Caddy
+        sends `WWW_DOMAIN` on to `WEB_DOMAIN` with a permanent redirect.
      3. On the server: `curl -fsSL https://get.docker.com | sh`, then
         `git clone https://github.com/ArneeMe/attester.no && cd attester.no/ops/api`,
         `cp .env.example .env` and fill it in.
