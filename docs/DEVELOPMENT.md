@@ -160,35 +160,36 @@ it went"), and the same works for a risky change.
 - In sandboxes with a pre-provisioned Chromium, run e2e with
   `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` instead of `playwright install`.
 - `.claude/` is gitignored (AI worktrees live there) — keep it that way.
-- `apps/web` runs as a Cloudflare Worker through OpenNext: no
-  `setInterval`/cron and per-isolate memory only. Do not add
-  `export const runtime = 'edge'`; OpenNext refuses to build it. `apps/api` is
+- `apps/web` runs as a plain Node server in production, but CI still builds
+  the Cloudflare Worker (OpenNext) as a fallback. Until that build is
+  removed, keep the code buildable for both: no `setInterval`/cron, no state
+  in process memory, and no `export const runtime = 'edge'`. `apps/api` is
   plain Node and has none of these limits. Shared code in `packages/shared`
   must run in both, so it uses Web Crypto and no Node modules.
 - `next-env.d.ts` is generated and lint-ignored; don't edit or lint it.
 
 ## Deploy checklist (per release)
 
-1. Merge the PR to `main`. Workers Builds then deploys the web app by
-   itself; `npm run deploy -w @attester/web` does the same by hand. The API
-   deploys itself too: when every CI job is green on `main`, `publish-api`
-   pushes `ghcr.io/arneeme/attester-api:latest` (and `:<sha>`), and the
-   server's timer pulls it within five minutes (`ops/api/update.sh`). A
+1. Merge the PR to `main`. Both apps deploy themselves: when every CI job is
+   green on `main`, `publish-api` and `publish-web` push
+   `ghcr.io/arneeme/attester-api` and `attester-web` (`:latest` and
+   `:<sha>`), and the server's timer pulls them within five minutes
+   (`ops/api/update.sh`). Expect 15–20 minutes from merge to live. A
    migration therefore has to be in the database *before* the merge that
    needs it; new tables and columns are additive, so running it early is
-   safe. The Worker builds from
-   the repo root with `npm run cf:build -w @attester/web` and deploys with
-   `npm exec -w @attester/web -- wrangler deploy`; wrangler is installed in
-   `apps/web`, so `npx wrangler` from the root finds nothing. `npm run preview -w
-   @attester/web` runs the built Worker locally.
+   safe. The old Worker, kept as a fallback, is still built by Workers
+   Builds from `main` with `npm run cf:build -w @attester/web` and
+   `npm exec -w @attester/web -- wrangler deploy`, but no domain points at
+   it.
 2. Run any new `scripts/migrations/*.sql` in the Hasura console and (re-)track
    affected tables, before merging (see step 1). The first deploy of the rebuild needs four:
    `2026-11-notices.sql`, `2026-11-digipost.sql`,
    `2026-11-platform-errors.sql` and `2026-11-submission-status.sql`.
 3. Env vars are split by who needs them.
-   - **Cloudflare Worker (web):** `NEXT_PUBLIC_NHOST_*`, `API_URL` (the API's
-     `/v1` root, e.g. `https://api.attester.no/v1`) and `NHOST_ADMIN_SECRET`,
-     which only the frozen legacy verify route uses.
+   - **The web container:** `NEXT_PUBLIC_NHOST_*` are baked in at build time
+     (`publish-web`); at run time it gets `API_URL` (`http://api:8787/v1`,
+     inside the server) and `NHOST_ADMIN_SECRET`, which only the frozen
+     legacy verify route uses (`ops/api/docker-compose.yml`).
    - **The API container:** required: `NHOST_SUBDOMAIN`, `NHOST_REGION`,
      `NHOST_ADMIN_SECRET` and `PUBLIC_APP_URL` (`https://attester.no`; every
      link in a QR code or an email is built from it). Optional:
@@ -289,8 +290,8 @@ it went"), and the same works for a risky change.
 
 - Small, independently shippable slices; stacked PRs when they depend on each
   other (base each PR on its parent branch, retarget as parents merge).
-- **`main` auto-deploys the web app to production** through Workers Builds,
-  so anything merged is live. Work goes straight to `main` in small PRs;
+- **`main` auto-deploys to production** through GHCR and the server's
+  timer, so anything merged is live within about 20 minutes. Work goes straight to `main` in small PRs;
   `develop` was the integration branch for the rebuild and is retired.
 - Stack only genuinely dependent work; unrelated branches go off `main` in
   parallel. A stacked child does NOT auto-retarget unless the merged branch is

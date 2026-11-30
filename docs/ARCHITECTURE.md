@@ -8,7 +8,7 @@ never be broken, read [CLAUDE.md](../CLAUDE.md) first — this file explains
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Frontend | Next.js 15 App Router, React 19, MUI 7 in `apps/web` | On Cloudflare Workers via the OpenNext adapter (`@opennextjs/cloudflare`). Routes use the Node runtime with `nodejs_compat` |
+| Frontend | Next.js 15 App Router, React 19, MUI 7 in `apps/web` | A Next standalone Node server in a container on the API's host (`apps/web/Dockerfile`, `ops/api`), since 2026-11-30. The Cloudflare Worker build (OpenNext) is still built as a fallback until it is removed |
 | API | `apps/api`, plain `Request` → `Response` handlers | A long-running Node process in a container (`Dockerfile`). Bundled to one file with esbuild. Locally: `npm run dev -w @attester/api` |
 | Shared code | `packages/shared` | Hash, validation, types. Imported by web and API as `@attester/shared/...` |
 | Database | Postgres via Hasura GraphQL (Nhost) | Only the API talks to Hasura, with the **admin secret**; tenancy is enforced in API code, NOT in Hasura permissions |

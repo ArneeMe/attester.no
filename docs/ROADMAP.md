@@ -10,7 +10,7 @@ The rebuild is live. `develop` was merged to `main` on 2026-11-28 (#111) and
 
 | Part | Where |
 |---|---|
-| Web (`apps/web`) | Cloudflare Worker `attester-no`, built by Workers Builds from `main` |
+| Web (`apps/web`) | Container on the same UpCloud server, `attester.no`, from `ops/api/` (since 2026-11-30). The Worker `attester-no` is still built as a fallback, with no domain |
 | API (`apps/api`) | Container on UpCloud in Stavanger, `api.attester.no`, from `ops/api/` |
 | Database and login | Nhost (Postgres, Hasura, Auth), as before |
 
@@ -116,7 +116,7 @@ The work landed on `develop` and went live on 2026-11-28 (top of this file).
 ### Layout
 
 ```
-apps/web          Next.js on Cloudflare Workers. UI only.
+apps/web          Next.js as a Node server. UI only.
 apps/api          The backend: /v1 handlers, use cases, ports and adapters.
 packages/shared   Hash, cert params, types, validation, PDF input. One copy.
 Dockerfile        Builds apps/api into one container.
@@ -213,8 +213,8 @@ Left open on purpose, each needing a decision or more than a small fix:
   name (`identification-result` in Digipost's `api_v8.xsd`, checked
   2026-11-15).
 - **No rate limit.** The ceilings above bound the damage. Real limiting
-  belongs in front of both web and API: Cloudflare today, Caddy once
-  Cloudflare is gone (below).
+  belongs in front of both web and API, in Caddy. Nothing limits requests
+  today; Cloudflare no longer sits in front of the web app.
 
 ### Decisions waiting on the owner
 
@@ -271,8 +271,11 @@ with Docker Compose is enough at this size):
    (job `web-image`) and publishes `ghcr.io/arneeme/attester-web` on `main`.
    The server runs it for `attester.no`. It used 72 MB in CI; watch the
    server's memory before deciding whether 1 GB is enough.
-2. Point `attester.no` at that server, keep the Worker as a fallback for a
-   while, then remove the adapter, `wrangler.toml` and the `cf:build` script.
+2. Point `attester.no` at that server. Done 2026-11-30: the A record points
+   at the server as "DNS only", and Caddy serves it. Memory on 1 GB after
+   the switch: web 74 MB, API 80 MB, Caddy 5 MB, 300 MB still available.
+   Left: keep the Worker as a fallback for a while, then remove the
+   adapter, `wrangler.toml` and the `cf:build` script.
 3. Move DNS from Cloudflare back to the registrar, or to a Nordic DNS host.
 4. Delete the Worker and the Pages project.
 
