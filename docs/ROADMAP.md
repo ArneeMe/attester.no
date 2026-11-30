@@ -269,8 +269,8 @@ with Docker Compose is enough at this size):
    Caddy serving both `attester.no` and `api.attester.no`. Started: CI builds
    `apps/web/Dockerfile` (`NEXT_OUTPUT=standalone`), checks it locked down
    (job `web-image`) and publishes `ghcr.io/arneeme/attester-web` on `main`.
-   The server runs it on `ny.attester.no` for testing. It used 72 MB in CI;
-   watch the server's memory before deciding whether 1 GB is enough.
+   The server runs it for `attester.no`. It used 72 MB in CI; watch the
+   server's memory before deciding whether 1 GB is enough.
 2. Point `attester.no` at that server, keep the Worker as a fallback for a
    while, then remove the adapter, `wrangler.toml` and the `cf:build` script.
 3. Move DNS from Cloudflare back to the registrar, or to a Nordic DNS host.

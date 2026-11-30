@@ -210,8 +210,7 @@ it went"), and the same works for a risky change.
    - **On UpCloud (chosen 2026-11).** `ops/api/` holds a compose file that
      runs the API and the web app behind Caddy, which fetches the HTTPS
      certificates itself. The web app answers on `WEB_DOMAIN`
-     (`ny.attester.no` until `attester.no` is switched from Cloudflare) and
-     gets only `NHOST_ADMIN_SECRET` from `.env`, for the legacy verify route.
+     (`attester.no`) and gets only `NHOST_ADMIN_SECRET` from `.env`, for the legacy verify route.
      1. Create a Cloud Server: Ubuntu 24.04 LTS, 2 GB, in Stavanger or
         Helsinki, with your SSH key. Open ports 22, 80 and 443 in its
         firewall.
