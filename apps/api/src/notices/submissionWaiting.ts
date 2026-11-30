@@ -3,8 +3,6 @@ import { getUsersByIds } from "../lib/authUsers";
 import { noticeChannel } from "../channels";
 import { reportError } from "../errors/report";
 
-// One email per organisation per window, however many submissions arrive.
-export const NOTICE_QUIET_HOURS = 6;
 const MAX_ATTEMPTS = 5;
 const BATCH = 50;
 
@@ -64,21 +62,6 @@ async function recipients(
     return { ...org, emails: users.map((u) => u.email).filter(Boolean), waiting: data.submissions.length > 0 };
 }
 
-async function recentlyNotified(organizationId: string, now: Date): Promise<boolean> {
-    const since = new Date(now.getTime() - NOTICE_QUIET_HOURS * 3600_000).toISOString();
-    const data = await hasuraAdmin<{ notices: Array<{ id: string }> }>(
-        `query RecentNotice($organizationId: uuid!, $since: timestamptz!) {
-            notices(where: {
-                organization_id: { _eq: $organizationId },
-                kind: { _eq: "submission_waiting" },
-                sent_at: { _gte: $since }
-            }, limit: 1) { id }
-        }`,
-        { organizationId, since },
-    );
-    return data.notices.length > 0;
-}
-
 /**
  * Send what is queued. Safe to call often and from several places: after a
  * submission, on a schedule, or when an admin touches the API. Never throws.
@@ -102,7 +85,6 @@ export async function dispatchNotices(now: Date = new Date()): Promise<number> {
         const orgIds = [...new Set(data.notices.map((n) => n.organization_id))];
         for (const organizationId of orgIds) {
             try {
-                if (await recentlyNotified(organizationId, now)) continue;
                 const org = await recipients(organizationId);
                 // The queue may have been cleared since the notice was queued.
                 if (org && org.waiting && org.emails.length > 0) {
