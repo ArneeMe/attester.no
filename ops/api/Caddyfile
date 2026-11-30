@@ -5,3 +5,7 @@
 {$WEB_DOMAIN} {
 	reverse_proxy web:3000
 }
+
+{$WWW_DOMAIN} {
+	redir https://{$WEB_DOMAIN}{uri} permanent
+}
