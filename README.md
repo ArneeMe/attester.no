@@ -17,7 +17,7 @@ Den nye plattformen gikk i drift 28. november 2026. Status står øverst i [docs
 - Material UI
 - Nhost (Postgres + Hasura + Auth)
 - pdfme for PDF-generering på serveren
-- Cloudflare Workers for web (via OpenNext), og API-et som container på UpCloud i Stavanger. Målet er å bli kvitt Cloudflare på sikt (docs/ROADMAP.md)
+- Nettsiden og API-et som containere på én server hos UpCloud i Stavanger. DNS ligger fortsatt hos Cloudflare, og målet er å bli kvitt Cloudflare helt (docs/ROADMAP.md)
 
 ## Datamodell i grove trekk
 
