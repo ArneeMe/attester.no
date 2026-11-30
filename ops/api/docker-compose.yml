@@ -19,6 +19,28 @@ services:
         max-size: 10m
         max-file: "5"
 
+  # Only what the web app needs, not the API's .env: the frozen legacy verify
+  # route reads Hasura with the admin secret.
+  web:
+    image: ghcr.io/arneeme/attester-web:${WEB_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8787/v1
+      NHOST_ADMIN_SECRET: ${NHOST_ADMIN_SECRET:?set NHOST_ADMIN_SECRET}
+    read_only: true
+    tmpfs: ["/tmp", "/app/apps/web/.next/cache:uid=1000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 200
+    expose:
+      - "3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
   caddy:
     image: caddy:2.10-alpine
     restart: unless-stopped
@@ -29,11 +51,13 @@ services:
     pids_limit: 200
     depends_on:
       - api
+      - web
     ports:
       - "80:80"
       - "443:443"
     environment:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN, for example api.attester.no}
+      WEB_DOMAIN: ${WEB_DOMAIN:-attester.no}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
